@@ -4,17 +4,19 @@ import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface PWAInstallButtonProps {
   compact?: boolean;
-  onOpenGuide?: () => void;
 }
 
 export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   compact = false,
-  onOpenGuide,
 }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
-  if (isInstalled) {
+  const isNativeCapacitor =
+    typeof window !== 'undefined' &&
+    Boolean((window as unknown as { Capacitor?: unknown }).Capacitor);
+
+  if (isInstalled || isNativeCapacitor) {
     return null;
   }
 
@@ -83,19 +85,6 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           </div>
         )}
       </>
-    );
-  }
-
-  if (onOpenGuide) {
-    return (
-      <button
-        type="button"
-        onClick={onOpenGuide}
-        className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#3f5efb] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#324de0] active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3f5efb]"
-      >
-        <Smartphone className="h-4 w-4 shrink-0" />
-        <span>{compact ? 'Android App' : 'Get Android App'}</span>
-      </button>
     );
   }
 

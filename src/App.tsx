@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BarChart3, GraduationCap, Smartphone } from 'lucide-react';
-import { AndroidInstallView, ThemeMode } from './components/AndroidInstallView';
+import { BarChart3, GraduationCap, Moon, Sun, User } from 'lucide-react';
+import { DeveloperView, ThemeMode } from './components/DeveloperView';
 import {
   EnglishSecondPaperSection,
   EnglishSecondPaperSubView,
 } from './components/EnglishSecondPaperSection';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProgressView } from './components/ProgressView';
-import { PWAInstallButton } from './components/PWAInstallButton';
 import {
   ENGLISH_SECOND_PAPER_MODULES,
   QuizId,
@@ -15,7 +14,7 @@ import {
   readQuizStats,
 } from './data/quizzes';
 
-type AppTab = 'english-2nd' | 'progress' | 'android-app';
+type AppTab = 'english-2nd' | 'progress' | 'developer';
 
 const THEME_STORAGE_KEY = 'eng2nd_theme_mode';
 
@@ -39,6 +38,7 @@ export default function App() {
     if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
     return 'system';
   });
+  const [isDarkActive, setIsDarkActive] = useState(false);
 
   const syncStats = useCallback(() => {
     setStatsByQuiz(computeAllStats());
@@ -52,6 +52,7 @@ export default function App() {
     const applyTheme = () => {
       const useDark = themeMode === 'dark' || (themeMode === 'system' && media.matches);
       document.documentElement.classList.toggle('dark', useDark);
+      setIsDarkActive(useDark);
     };
 
     applyTheme();
@@ -139,27 +140,38 @@ export default function App() {
               type="button"
               onClick={() => {
                 syncStats();
-                setActiveTab('android-app');
+                setActiveTab('developer');
               }}
               className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'android-app'
+                activeTab === 'developer'
                   ? 'text-slate-950 underline decoration-[#3f5efb] decoration-2 underline-offset-8 dark:text-white dark:decoration-[#7f94ff]'
                   : 'hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
-              Android App
+              Developer
             </button>
           </nav>
 
-          {/* Zone 3: 1 primary action */}
+          {/* Zone 3: 1 primary action (Theme toggle) */}
           <div className="flex items-center shrink-0">
-            <PWAInstallButton
-              compact
-              onOpenGuide={() => {
-                syncStats();
-                setActiveTab('android-app');
-              }}
-            />
+            <button
+              type="button"
+              onClick={() => setThemeMode(isDarkActive ? 'light' : 'dark')}
+              aria-label={isDarkActive ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+            >
+              {isDarkActive ? (
+                <>
+                  <Sun className="h-4 w-4 shrink-0" />
+                  <span>Light</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-4 w-4 shrink-0" />
+                  <span>Dark</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
       </header>
@@ -183,7 +195,7 @@ export default function App() {
             }}
           />
         ) : (
-          <AndroidInstallView
+          <DeveloperView
             themeMode={themeMode}
             onChangeTheme={setThemeMode}
             totalAnswered={totalAnswered}
@@ -204,7 +216,7 @@ export default function App() {
             [
               { id: 'english-2nd', label: 'English 2nd Paper', icon: GraduationCap },
               { id: 'progress', label: 'Progress', icon: BarChart3 },
-              { id: 'android-app', label: 'Android App', icon: Smartphone },
+              { id: 'developer', label: 'Developer', icon: User },
             ] as const
           ).map((tab) => {
             const Icon = tab.icon;

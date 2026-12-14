@@ -94,16 +94,14 @@ export default defineConfig(() => {
       {
         name: 'serve-app-zip',
         configureServer(server) {
-          for (const filename of ['english-2nd-paper-app.zip', 'english-2nd-paper-project.zip']) {
-            server.middlewares.use(`/${filename}`, (_req, res, next) => {
-              const zipPath = path.resolve(__dirname, `public/${filename}`);
-              if (!fs.existsSync(zipPath)) return next();
-              res.setHeader('Content-Type', 'application/zip');
-              res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-              res.setHeader('Cache-Control', 'no-store');
-              fs.createReadStream(zipPath).pipe(res);
-            });
-          }
+          server.middlewares.use('/english-2nd-paper-project.zip', (_req, res, next) => {
+            const zipPath = path.resolve(__dirname, 'public/english-2nd-paper-project.zip');
+            if (!fs.existsSync(zipPath)) return next();
+            res.setHeader('Content-Type', 'application/zip');
+            res.setHeader('Content-Disposition', 'attachment; filename="english-2nd-paper-project.zip"');
+            res.setHeader('Cache-Control', 'no-store');
+            fs.createReadStream(zipPath).pipe(res);
+          });
         },
       },
       // Copies src/assets into dist/ so root-relative URLs like
