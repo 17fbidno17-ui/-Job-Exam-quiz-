@@ -25,14 +25,14 @@ jobs:
 
       - name: Install dependencies and build offline web bundle
         run: |
-          npm install
+          npm install --legacy-peer-deps
           npm run build
           rm -f dist/*.zip
           rm -f dist/assets/aistudio/Screenshot_*.jpg
 
       - name: Create Capacitor Android project and sync assets
         run: |
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 to npm install --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           npx cap add android
           python3 -c '
           import os, shutil
