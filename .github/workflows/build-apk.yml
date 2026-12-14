@@ -1,0 +1,59 @@
+name: Build Offline Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies and build offline web bundle
+        run: |
+          npm install
+          npm run build
+          rm -f dist/*.zip
+          rm -f dist/assets/aistudio/Screenshot_*.jpg
+
+      - name: Create Capacitor Android project and sync assets
+        run: |
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npx cap add android
+          python3 -c '
+          import os, shutil
+          res = "android/app/src/main/res"
+          for root, _, files in os.walk(res):
+              for f in files:
+                  if f in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                      src = "public/pwa-512x512.png" if "xxxhdpi" in root or "xxhdpi" in root else "public/pwa-192x192.png"
+                      if os.path.exists(src):
+                          shutil.copyfile(src, os.path.join(root, f))
+          '
+          npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: English-2nd-Paper-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
