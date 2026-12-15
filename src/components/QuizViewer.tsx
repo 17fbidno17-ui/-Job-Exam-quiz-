@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, RotateCw } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Moon, RotateCw, Sun } from 'lucide-react';
 import { QuizModuleMeta } from '../data/quizzes';
 
 interface QuizViewerProps {
   activeModule: QuizModuleMeta;
   onBack: () => void;
   onSyncStats: () => void;
+  isDarkActive?: boolean;
+  onToggleTheme?: () => void;
 }
 
 export function tryAutoFullscreen() {
@@ -26,12 +28,15 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
   activeModule,
   onBack,
   onSyncStats,
+  isDarkActive = false,
+  onToggleTheme,
 }) => {
   const [reloadKey, setReloadKey] = useState(0);
   const [swipeState, setSwipeState] = useState<{
     edge: 'left' | 'right';
     progress: number;
   } | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   const gestureRef = useRef<{
     active: boolean;
@@ -51,6 +56,21 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
     onSyncStats();
     onBack();
   }, [onBack, onSyncStats]);
+
+  const sendThemeToIframe = useCallback(() => {
+    try {
+      iframeRef.current?.contentWindow?.postMessage(
+        { type: 'QUIZ_THEME', isDark: isDarkActive },
+        window.location.origin
+      );
+    } catch {
+      // Ignore cross-origin edge cases
+    }
+  }, [isDarkActive]);
+
+  useEffect(() => {
+    sendThemeToIframe();
+  }, [sendThemeToIframe]);
 
   useEffect(() => {
     tryAutoFullscreen();
@@ -126,6 +146,8 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
     setSwipeState(null);
   };
 
+  const iframeSrc = `${activeModule.htmlPath}?theme=${isDarkActive ? 'dark' : 'light'}`;
+
   return (
     <div
       onTouchStart={onTouchStart}
@@ -150,30 +172,48 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
             {activeModule.title}
           </div>
           <div className="text-[11px] text-slate-500 truncate dark:text-slate-400">
-            English 2nd Paper · {activeModule.totalQuestions} Qs
+            {activeModule.kicker} · {activeModule.totalQuestions} Qs
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setReloadKey((k) => k + 1)}
-          aria-label="Reload quiz"
-          title="Reload quiz"
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-[#f5f6fa] hover:text-[#0099FF] dark:text-slate-400 dark:hover:bg-[#262a34] dark:hover:text-[#38BDF8] shrink-0"
-        >
-          <RotateCw className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={isDarkActive ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={isDarkActive ? 'Light mode' : 'Dark mode'}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-[#f5f6fa] hover:text-[#0099FF] dark:text-slate-300 dark:hover:bg-[#262a34] dark:hover:text-[#38BDF8]"
+            >
+              {isDarkActive ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setReloadKey((k) => k + 1)}
+            aria-label="Reload quiz"
+            title="Reload quiz"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-[#f5f6fa] hover:text-[#0099FF] dark:text-slate-400 dark:hover:bg-[#262a34] dark:hover:text-[#38BDF8]"
+          >
+            <RotateCw className="h-4 w-4" />
+          </button>
+        </div>
       </header>
 
       {/* Edge-to-edge Full-Page Quiz Frame */}
       <div className="relative flex-1 min-h-0 w-full">
         <iframe
+          ref={iframeRef}
           key={`${activeModule.id}-${reloadKey}`}
-          src={activeModule.htmlPath}
+          src={iframeSrc}
           title={activeModule.title}
-          onLoad={onSyncStats}
+          onLoad={() => {
+            sendThemeToIframe();
+            onSyncStats();
+          }}
           allowFullScreen
-          className="h-full w-full border-0 bg-[#f5f6fb] dark:bg-[#111318]"
+          className="h-full w-full border-0 bg-[#f5f6fa] dark:bg-[#111318]"
         />
       </div>
 
@@ -181,7 +221,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
       {swipeState && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none fixed top-1/2 z-50 flex h-14 w-9 -translate-y-1/2 items-center justify-center rounded-full shadow-lg transition-colors ${
+          className={`pointer-events-none fixed top-1/2 z-50 flex h-14 w-9 -translate-y-1/2 items-center justify-center rounded-xl shadow-lg transition-colors ${
             swipeState.edge === 'left' ? 'left-3' : 'right-3'
           } ${
             swipeState.progress >= 65

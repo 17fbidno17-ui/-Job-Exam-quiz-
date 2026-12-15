@@ -41,13 +41,25 @@ export const DeveloperView: React.FC<DeveloperViewProps> = ({
             </div>
 
             <div className="text-xs text-slate-500 dark:text-slate-400">
-              English 2nd Paper Prep · Offline Edition
+              Study Portal · English, Bangla &amp; Math
             </div>
           </div>
 
           <p className="mt-5 border-t border-slate-100 pt-4 text-sm leading-relaxed text-slate-600 dark:border-[#262a34] dark:text-slate-300">
-            Built by <span className="font-semibold text-slate-900 dark:text-slate-100">Shahariar Hasan Shaon</span> to bring fast, offline-ready Preposition and Sentence Transformation practice into a clean mobile study app.
+            Built by <span className="font-semibold text-slate-900 dark:text-slate-100">Shahariar Hasan Shaon</span> to bring fast, offline-ready lectures and interactive quizzes across English, Bangla, and Math into a clean mobile study app.
           </p>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <span className="font-semibold text-slate-800 dark:text-slate-100">Contact (WhatsApp):</span>
+            <a
+              href="https://wa.me/8801571056139"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#0099FF] hover:underline dark:text-[#38BDF8]"
+            >
+              01571056139
+            </a>
+          </div>
         </div>
       </div>
 
@@ -60,14 +72,14 @@ export const DeveloperView: React.FC<DeveloperViewProps> = ({
             </div>
             <div>
               <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Curriculum Included
+                Subjects &amp; Quizzes
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400">
-                Preposition Quiz &amp; Sentence Transformation
+                English Grammar (Preposition, Sentences) &amp; Bangla Bekoron (সন্ধি Lecture + Quiz)
               </div>
             </div>
           </div>
-          <div className="text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+          <div className="text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100 shrink-0">
             {totalQuestions} Qs
           </div>
         </div>

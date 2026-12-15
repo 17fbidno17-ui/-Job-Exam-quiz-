@@ -28,7 +28,7 @@ jobs:
           npm install --legacy-peer-deps
           npm run build
           rm -f dist/*.zip dist/download.html
-          rm -f dist/assets/aistudio/Screenshot_*.jpg
+          rm -f dist/assets/aistudio/Screenshot_*.jpg dist/assets/aistudio/IMG_*.jpeg
 
       - name: Create Capacitor Android project and sync assets
         run: |

@@ -1,43 +1,48 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
+  BookOpen,
+  Calculator,
   ChevronLeft,
   ChevronRight,
-  MessageSquareText,
+  Languages,
   Moon,
   Sun,
   User,
 } from 'lucide-react';
+import { BanglaPart, BanglaSection, BanglaSubView } from './components/BanglaSection';
 import { DeveloperView, ThemeMode } from './components/DeveloperView';
-import {
-  EnglishSecondPaperSection,
-  EnglishSecondPaperSubView,
-} from './components/EnglishSecondPaperSection';
+import { EnglishPart, EnglishSection, EnglishSubView } from './components/EnglishSection';
+import { MathSection } from './components/MathSection';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProgressView } from './components/ProgressView';
 import { tryAutoFullscreen } from './components/QuizViewer';
 import {
-  ENGLISH_SECOND_PAPER_MODULES,
+  ALL_QUIZ_MODULES,
   QuizId,
   QuizProgressStats,
   readQuizStats,
 } from './data/quizzes';
 
-type AppTab = 'english-2nd' | 'progress' | 'developer';
+type AppTab = 'english' | 'bangla' | 'math' | 'progress' | 'developer';
 
 const THEME_STORAGE_KEY = 'eng2nd_theme_mode';
 
 function computeAllStats(): Record<QuizId, QuizProgressStats> {
   return {
-    preposition: readQuizStats(ENGLISH_SECOND_PAPER_MODULES[0]),
-    sentence: readQuizStats(ENGLISH_SECOND_PAPER_MODULES[1]),
+    preposition: readQuizStats(ALL_QUIZ_MODULES[0]),
+    sentence: readQuizStats(ALL_QUIZ_MODULES[1]),
+    sandhi: readQuizStats(ALL_QUIZ_MODULES[2]),
   };
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<AppTab>('english-2nd');
-  const [englishSubView, setEnglishSubView] =
-    useState<EnglishSecondPaperSubView>('overview');
+  const [activeTab, setActiveTab] = useState<AppTab>('english');
+  const [englishPart, setEnglishPart] = useState<EnglishPart>('grammar');
+  const [englishSubView, setEnglishSubView] = useState<EnglishSubView>('overview');
+  const [banglaPart, setBanglaPart] = useState<BanglaPart>('bekoron');
+  const [banglaSubView, setBanglaSubView] = useState<BanglaSubView>('overview');
+
   const [statsByQuiz, setStatsByQuiz] = useState<Record<QuizId, QuizProgressStats>>(() =>
     computeAllStats()
   );
@@ -73,23 +78,36 @@ export default function App() {
 
   const openTab = useCallback((nextTab: AppTab) => {
     tryAutoFullscreen();
-    if (nextTab !== 'english-2nd') {
+    if (nextTab !== 'english') {
       window.history.pushState({ tab: nextTab }, '');
     }
     setActiveTab(nextTab);
   }, []);
 
   const openEnglishSubView = useCallback(
-    (next: EnglishSecondPaperSubView) => {
+    (next: EnglishSubView) => {
       if (next !== 'overview') {
         tryAutoFullscreen();
         if (englishSubView === 'overview') {
-          window.history.pushState({ quizView: next }, '');
+          window.history.pushState({ englishSub: next }, '');
         }
       }
       setEnglishSubView(next);
     },
     [englishSubView]
+  );
+
+  const openBanglaSubView = useCallback(
+    (next: BanglaSubView) => {
+      if (next !== 'overview') {
+        tryAutoFullscreen();
+        if (banglaSubView === 'overview') {
+          window.history.pushState({ banglaSub: next }, '');
+        }
+      }
+      setBanglaSubView(next);
+    },
+    [banglaSubView]
   );
 
   useEffect(() => {
@@ -105,13 +123,15 @@ export default function App() {
       syncStats();
       if (englishSubView !== 'overview') {
         setEnglishSubView('overview');
-      } else if (activeTab !== 'english-2nd') {
-        setActiveTab('english-2nd');
+      } else if (banglaSubView !== 'overview') {
+        setBanglaSubView('overview');
+      } else if (activeTab !== 'english') {
+        setActiveTab('english');
       }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [activeTab, englishSubView, syncStats]);
+  }, [activeTab, banglaSubView, englishSubView, syncStats]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -150,15 +170,19 @@ export default function App() {
     };
   }, [syncStats]);
 
-  const totalQuestions = ENGLISH_SECOND_PAPER_MODULES.reduce(
+  const totalQuestions = ALL_QUIZ_MODULES.reduce(
     (acc, m) => acc + m.totalQuestions,
     0
   );
   const totalAnswered =
-    statsByQuiz.preposition.answered + statsByQuiz.sentence.answered;
+    statsByQuiz.preposition.answered +
+    statsByQuiz.sentence.answered +
+    statsByQuiz.sandhi.answered;
 
-  const isInsideQuiz = activeTab === 'english-2nd' && englishSubView !== 'overview';
-  const canSwipeBackOuter = !isInsideQuiz && activeTab !== 'english-2nd';
+  const isInsideFullPage =
+    (activeTab === 'english' && englishSubView !== 'overview') ||
+    (activeTab === 'bangla' && banglaSubView !== 'overview');
+  const canSwipeBackOuter = !isInsideFullPage && activeTab !== 'english';
 
   const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (!canSwipeBackOuter || e.touches.length !== 1) {
@@ -212,12 +236,20 @@ export default function App() {
     const g = gestureRef.current;
     if (g.active && g.progress >= 65) {
       syncStats();
-      setActiveTab('english-2nd');
+      setActiveTab('english');
     }
     g.active = false;
     g.progress = 0;
     setSwipeState(null);
   };
+
+  const navTabs = [
+    { id: 'english', label: 'English', icon: BookOpen },
+    { id: 'bangla', label: 'Bangla', icon: Languages },
+    { id: 'math', label: 'Math', icon: Calculator },
+    { id: 'progress', label: 'Progress', icon: BarChart3 },
+    { id: 'developer', label: 'Developer', icon: User },
+  ] as const;
 
   return (
     <div
@@ -227,70 +259,46 @@ export default function App() {
       onTouchCancel={onTouchEnd}
       className="flex min-h-dvh w-full flex-col bg-[#f5f6fa] pt-safe px-safe text-slate-900 dark:bg-[#111318] dark:text-slate-100"
     >
-      {/* QQ Top Navigation Bar (hidden when inside full-page quiz) */}
-      {!isInsideQuiz && (
+      {/* QQ Top Navigation Bar (hidden inside full-page quiz/lecture) */}
+      {!isInsideFullPage && (
         <header className="border-b border-slate-200/80 bg-white dark:border-[#262a34] dark:bg-[#1b1e24] md:sticky md:top-0 md:z-30">
-          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6">
+          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6">
             {/* Zone 1: Brand wordmark */}
             <button
               type="button"
               onClick={() => {
                 syncStats();
-                setActiveTab('english-2nd');
+                setActiveTab('english');
                 setEnglishSubView('overview');
+                setBanglaSubView('overview');
               }}
               className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
             >
               Study Portal
             </button>
 
-            {/* Zone 2: Clean single-line text links */}
+            {/* Zone 2: Clean single-line text links (3 Base Sections + Progress + Developer) */}
             <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-400">
-              <button
-                type="button"
-                onClick={() => {
-                  syncStats();
-                  openTab('english-2nd');
-                }}
-                className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
-                  activeTab === 'english-2nd'
-                    ? 'text-[#0099FF] underline decoration-[#0099FF] decoration-2 underline-offset-8 dark:text-[#38BDF8] dark:decoration-[#38BDF8]'
-                    : 'hover:text-slate-900 dark:hover:text-slate-100'
-                }`}
-              >
-                English 2nd Paper
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  syncStats();
-                  openTab('progress');
-                }}
-                className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
-                  activeTab === 'progress'
-                    ? 'text-[#0099FF] underline decoration-[#0099FF] decoration-2 underline-offset-8 dark:text-[#38BDF8] dark:decoration-[#38BDF8]'
-                    : 'hover:text-slate-900 dark:hover:text-slate-100'
-                }`}
-              >
-                Progress
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  syncStats();
-                  openTab('developer');
-                }}
-                className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
-                  activeTab === 'developer'
-                    ? 'text-[#0099FF] underline decoration-[#0099FF] decoration-2 underline-offset-8 dark:text-[#38BDF8] dark:decoration-[#38BDF8]'
-                    : 'hover:text-slate-900 dark:hover:text-slate-100'
-                }`}
-              >
-                Developer
-              </button>
+              {navTabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    syncStats();
+                    openTab(tab.id);
+                  }}
+                  className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
+                    activeTab === tab.id
+                      ? 'text-[#0099FF] underline decoration-[#0099FF] decoration-2 underline-offset-8 dark:text-[#38BDF8] dark:decoration-[#38BDF8]'
+                      : 'hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </nav>
 
-            {/* Zone 3: 1 primary action */}
+            {/* Zone 3: Theme Toggle */}
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
@@ -316,21 +324,45 @@ export default function App() {
       )}
 
       {/* Main Content */}
-      <main className={`flex flex-1 flex-col ${isInsideQuiz ? '' : 'pb-16 md:pb-0'}`}>
-        {activeTab === 'english-2nd' ? (
-          <EnglishSecondPaperSection
+      <main className={`flex flex-1 flex-col ${isInsideFullPage ? '' : 'pb-16 md:pb-0'}`}>
+        {activeTab === 'english' ? (
+          <EnglishSection
+            part={englishPart}
+            onChangePart={setEnglishPart}
             subView={englishSubView}
             onChangeSubView={openEnglishSubView}
             statsByQuiz={statsByQuiz}
             onSyncStats={syncStats}
+            isDarkActive={isDarkActive}
+            onToggleTheme={() => setThemeMode(isDarkActive ? 'light' : 'dark')}
           />
+        ) : activeTab === 'bangla' ? (
+          <BanglaSection
+            part={banglaPart}
+            onChangePart={setBanglaPart}
+            subView={banglaSubView}
+            onChangeSubView={openBanglaSubView}
+            statsByQuiz={statsByQuiz}
+            onSyncStats={syncStats}
+            isDarkActive={isDarkActive}
+            onToggleTheme={() => setThemeMode(isDarkActive ? 'light' : 'dark')}
+          />
+        ) : activeTab === 'math' ? (
+          <MathSection />
         ) : activeTab === 'progress' ? (
           <ProgressView
             statsByQuiz={statsByQuiz}
             onJumpToQuiz={(id) => {
               syncStats();
-              setActiveTab('english-2nd');
-              openEnglishSubView(id);
+              if (id === 'sandhi') {
+                setActiveTab('bangla');
+                setBanglaPart('bekoron');
+                openBanglaSubView('sandhi-quiz');
+              } else {
+                setActiveTab('english');
+                setEnglishPart('grammar');
+                openEnglishSubView(id);
+              }
             }}
           />
         ) : (
@@ -345,7 +377,7 @@ export default function App() {
 
       <OfflineIndicator />
 
-      {/* Android Edge-Swipe Back Indicator for outer tabs */}
+      {/* Android Edge-Swipe Back Indicator for secondary tabs */}
       {swipeState && (
         <div
           aria-hidden="true"
@@ -365,20 +397,14 @@ export default function App() {
         </div>
       )}
 
-      {/* QQ Mobile Bottom Tab Bar (hidden inside full-page quiz) */}
-      {!isInsideQuiz && (
+      {/* QQ Mobile Bottom Tab Bar (hidden inside full-page quiz/lecture) */}
+      {!isInsideFullPage && (
         <nav
           aria-label="Mobile navigation"
           className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200/80 bg-white/95 backdrop-blur-md pb-safe dark:border-[#262a34] dark:bg-[#1b1e24]/95 md:hidden"
         >
-          <div className="grid h-16 grid-cols-3 items-center">
-            {(
-              [
-                { id: 'english-2nd', label: 'English 2nd Paper', icon: MessageSquareText },
-                { id: 'progress', label: 'Progress', icon: BarChart3 },
-                { id: 'developer', label: 'Developer', icon: User },
-              ] as const
-            ).map((tab) => {
+          <div className="grid h-16 grid-cols-5 items-center">
+            {navTabs.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
               return (
@@ -389,7 +415,7 @@ export default function App() {
                     syncStats();
                     openTab(tab.id);
                   }}
-                  className={`flex min-h-[44px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium tracking-tight transition-colors ${
+                  className={`flex min-h-[44px] flex-col items-center justify-center gap-1 px-0.5 text-[10.5px] font-medium tracking-tight transition-colors ${
                     active
                       ? 'text-[#0099FF] dark:text-[#38BDF8]'
                       : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'

@@ -17,6 +17,7 @@ export default defineConfig(() => {
           'icon.svg',
           'assets/aistudio/preposition_34c1530b.html',
           'assets/aistudio/_simple_complex_compound_sentence_quiz_13701a3c.html',
+          'assets/aistudio/sandhi_quiz.html',
         ],
         manifest: {
           id: '/',
@@ -53,7 +54,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/*.zip', '**/Screenshot_*', '**/download.html'],
+          globIgnores: ['**/*.zip', '**/Screenshot_*', '**/IMG_*', '**/download.html'],
           navigateFallbackDenylist: [/\.zip$/, /^\/assets\/aistudio\//, /\/download\.html/],
           runtimeCaching: [
             {

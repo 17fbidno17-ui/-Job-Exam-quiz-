@@ -1,10 +1,6 @@
 import React from 'react';
 import { BookOpen, CheckCircle2, ChevronRight, Clock } from 'lucide-react';
-import {
-  ENGLISH_SECOND_PAPER_MODULES,
-  QuizId,
-  QuizProgressStats,
-} from '../data/quizzes';
+import { ALL_QUIZ_MODULES, QuizId, QuizProgressStats } from '../data/quizzes';
 import { ProgressRing } from './ProgressRing';
 
 interface ProgressViewProps {
@@ -16,15 +12,15 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   statsByQuiz,
   onJumpToQuiz,
 }) => {
-  const totalQuestions = ENGLISH_SECOND_PAPER_MODULES.reduce(
+  const totalQuestions = ALL_QUIZ_MODULES.reduce(
     (sum, mod) => sum + mod.totalQuestions,
     0
   );
-  const totalAnswered = ENGLISH_SECOND_PAPER_MODULES.reduce(
+  const totalAnswered = ALL_QUIZ_MODULES.reduce(
     (sum, mod) => sum + statsByQuiz[mod.id].answered,
     0
   );
-  const totalCorrect = ENGLISH_SECOND_PAPER_MODULES.reduce(
+  const totalCorrect = ALL_QUIZ_MODULES.reduce(
     (sum, mod) => sum + statsByQuiz[mod.id].correct,
     0
   );
@@ -33,7 +29,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const overallCompletion =
     totalQuestions > 0 ? Math.round((totalAnswered / totalQuestions) * 100) : 0;
 
-  const combinedHistory = ENGLISH_SECOND_PAPER_MODULES.flatMap((mod) =>
+  const combinedHistory = ALL_QUIZ_MODULES.flatMap((mod) =>
     statsByQuiz[mod.id].history.map((item) => ({
       ...item,
       moduleTitle: mod.title,
@@ -81,9 +77,37 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             {overallAccuracy}%
           </div>
           <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Across both English 2nd Paper quizzes
+            Across English &amp; Bangla quizzes
           </div>
         </div>
+      </div>
+
+      {/* Per-Topic Quick Progress */}
+      <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white divide-y divide-slate-100 dark:border-[#262a34] dark:bg-[#1b1e24] dark:divide-[#262a34]">
+        {ALL_QUIZ_MODULES.map((mod) => {
+          const st = statsByQuiz[mod.id];
+          return (
+            <button
+              key={mod.id}
+              type="button"
+              onClick={() => onJumpToQuiz(mod.id)}
+              className="flex w-full min-h-[64px] items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-[#f5f6fa]/80 dark:hover:bg-[#232730]"
+            >
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-slate-900 truncate dark:text-slate-100">
+                  {mod.title}
+                </div>
+                <div className="text-xs text-slate-500 truncate dark:text-slate-400">
+                  {mod.kicker} · {st.answered}/{mod.totalQuestions} answered · {st.accuracy}% accuracy
+                </div>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <ProgressRing percent={st.completion} size={40} strokeWidth={4} />
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-[#262a34] dark:bg-[#1b1e24]">
@@ -103,14 +127,14 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
           <div className="flex flex-col gap-3 px-5 py-5 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between dark:text-slate-400">
             <div className="flex items-center gap-2.5">
               <BookOpen className="h-4 w-4 shrink-0" />
-              <span>No completed batches yet. Open a quiz inside English 2nd Paper to begin.</span>
+              <span>No completed batches yet. Open a quiz in English or Bangla to begin.</span>
             </div>
             <button
               type="button"
-              onClick={() => onJumpToQuiz('preposition')}
+              onClick={() => onJumpToQuiz('sandhi')}
               className="inline-flex min-h-[40px] items-center gap-1 text-sm font-semibold text-[#0099FF] hover:underline dark:text-[#38BDF8] self-start sm:self-auto"
             >
-              <span>Open Preposition</span>
+              <span>Open সন্ধি Quiz</span>
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
