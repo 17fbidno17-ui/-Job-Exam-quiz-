@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, BookOpen, CheckCircle2, Clock } from 'lucide-react';
+import { BookOpen, CheckCircle2, ChevronRight, Clock } from 'lucide-react';
 import {
   ENGLISH_SECOND_PAPER_MODULES,
   QuizId,
@@ -44,22 +44,18 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
     .reverse();
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-10">
+    <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:py-8">
       <div className="max-w-2xl">
         <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
           Study Overview · Local Device Sync
         </p>
-        <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100 [text-wrap:balance]">
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100 [text-wrap:balance]">
           Practice Progress
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-          Combined completion and session records synced from both Preposition and Sentence
-          Transformation quizzes inside English 2nd Paper.
-        </p>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-[#262a34] dark:bg-[#1b1e24]">
           <ProgressRing percent={overallCompletion} size={56} strokeWidth={5} />
           <div>
             <div className="text-xs text-slate-500 dark:text-slate-400">Overall Completion</div>
@@ -69,7 +65,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-[#262a34] dark:bg-[#1b1e24]">
           <div className="text-xs text-slate-500 dark:text-slate-400">Correct Answers</div>
           <div className="mt-1 text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
             {totalCorrect}
@@ -79,7 +75,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-[#262a34] dark:bg-[#1b1e24]">
           <div className="text-xs text-slate-500 dark:text-slate-400">Overall Accuracy</div>
           <div className="mt-1 text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
             {overallAccuracy}%
@@ -90,10 +86,10 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </div>
       </div>
 
-      <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between gap-4">
+      <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-[#262a34] dark:bg-[#1b1e24]">
+        <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-[#262a34]">
           <div className="flex items-center gap-2.5">
-            <Clock className="h-4 w-4 text-slate-500 dark:text-slate-400" />
+            <Clock className="h-4 w-4 text-[#0099FF] dark:text-[#38BDF8]" />
             <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
               Recent Practice Sessions
             </h2>
@@ -104,7 +100,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </div>
 
         {combinedHistory.length === 0 ? (
-          <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:text-slate-400">
+          <div className="flex flex-col gap-3 px-5 py-5 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between dark:text-slate-400">
             <div className="flex items-center gap-2.5">
               <BookOpen className="h-4 w-4 shrink-0" />
               <span>No completed batches yet. Open a quiz inside English 2nd Paper to begin.</span>
@@ -112,20 +108,20 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             <button
               type="button"
               onClick={() => onJumpToQuiz('preposition')}
-              className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-[#3f5efb] hover:underline dark:text-[#7f94ff] self-start sm:self-auto"
+              className="inline-flex min-h-[40px] items-center gap-1 text-sm font-semibold text-[#0099FF] hover:underline dark:text-[#38BDF8] self-start sm:self-auto"
             >
               <span>Open Preposition</span>
-              <ArrowRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         ) : (
-          <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100 dark:divide-slate-800 dark:border-slate-800">
+          <ul className="divide-y divide-slate-100 dark:divide-[#262a34]">
             {combinedHistory.map((item, idx) => {
               const pct = item.total > 0 ? Math.round((item.correct / item.total) * 100) : 0;
               return (
                 <li
                   key={`${item.quizId}-${item.date}-${idx}`}
-                  className="flex items-center justify-between gap-4 py-3 text-sm"
+                  className="flex items-center justify-between gap-4 px-5 py-3.5 text-sm"
                 >
                   <div className="min-w-0">
                     <div className="font-medium text-slate-900 truncate dark:text-slate-100">

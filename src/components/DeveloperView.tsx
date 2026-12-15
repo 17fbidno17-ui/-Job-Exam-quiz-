@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, MonitorSmartphone, Moon, Sun, User } from 'lucide-react';
+import { BookOpen, Database, MonitorSmartphone, Moon, Sun } from 'lucide-react';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -20,86 +20,89 @@ export const DeveloperView: React.FC<DeveloperViewProps> = ({
   const isOnline = useOnlineStatus();
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-10">
-      <div className="max-w-2xl">
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-          About &amp; Credits
-        </p>
-        <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100 [text-wrap:balance]">
-          Developer
-        </h1>
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Developer Profile Card */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#3f5efb]/10 text-[#3f5efb] dark:bg-[#7f94ff]/15 dark:text-[#7f94ff]">
-              <User className="h-7 w-7" />
+    <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:py-8">
+      {/* QQ Profile Header Card */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-[#262a34] dark:bg-[#1b1e24]">
+        <div className="h-24 bg-gradient-to-r from-[#0099FF] to-[#12B7F5]" />
+        <div className="px-6 pb-6">
+          <div className="-mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex items-end gap-4">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border-4 border-white bg-[#0099FF] text-2xl font-bold text-white dark:border-[#1b1e24]">
+                SH
+              </div>
+              <div className="pb-1">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Developer
+                </p>
+                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100">
+                  Shahariar Hasan Shaon
+                </h1>
+              </div>
             </div>
-            <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                App Developer
-              </p>
-              <h2 className="mt-0.5 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100">
-                Shahariar Hasan Shaon
-              </h2>
+
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              English 2nd Paper Prep · Offline Edition
             </div>
           </div>
 
-          <p className="mt-5 border-t border-slate-100 pt-5 text-sm leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-300">
-            Designed and built by <span className="font-semibold text-slate-900 dark:text-slate-100">Shahariar Hasan Shaon</span> for focused, offline-ready English 2nd Paper exam preparation.
+          <p className="mt-5 border-t border-slate-100 pt-4 text-sm leading-relaxed text-slate-600 dark:border-[#262a34] dark:text-slate-300">
+            Built by <span className="font-semibold text-slate-900 dark:text-slate-100">Shahariar Hasan Shaon</span> to bring fast, offline-ready Preposition and Sentence Transformation practice into a clean mobile study app.
           </p>
         </div>
-
-        {/* App Overview Card */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-              <BookOpen className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                English 2nd Paper Study Portal
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Preposition Quiz · Sentence Transformation
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-100 pt-5 dark:border-slate-800">
-            <div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">Total Questions</div>
-              <div className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                {totalQuestions}
-              </div>
-            </div>
-            <div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">Saved Progress</div>
-              <div className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                {totalAnswered} answered
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
 
-      {/* Appearance & Device Storage */}
-      <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* QQ Grouped List Rows */}
+      <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white divide-y divide-slate-100 dark:border-[#262a34] dark:bg-[#1b1e24] dark:divide-[#262a34]">
+        <div className="flex items-center justify-between gap-4 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0099FF]/10 text-[#0099FF] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
+              <BookOpen className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Curriculum Included
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                Preposition Quiz &amp; Sentence Transformation
+              </div>
+            </div>
+          </div>
+          <div className="text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+            {totalQuestions} Qs
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0099FF]/10 text-[#0099FF] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
+              <Database className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Local Device Storage
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {isOnline ? 'Connected · Saved locally' : 'Offline mode · Saved locally'}
+              </div>
+            </div>
+          </div>
+          <div className="text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+            {totalAnswered}/{totalQuestions}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-              Appearance &amp; Device Storage
-            </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-              {totalAnswered} of {totalQuestions} answers saved on this device ·{' '}
-              {isOnline ? 'Online' : 'Offline mode active'}
-            </p>
+            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Appearance
+            </div>
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              Switch between System, Light, and Dark themes
+            </div>
           </div>
 
           <div
-            className="inline-flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800 self-start sm:self-auto"
+            className="inline-flex items-center gap-1 rounded-xl bg-[#f5f6fa] p-1 dark:bg-[#111318] self-start sm:self-auto"
             role="group"
             aria-label="Theme preference"
           >
@@ -119,7 +122,7 @@ export const DeveloperView: React.FC<DeveloperViewProps> = ({
                   onClick={() => onChangeTheme(opt.id)}
                   className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-white'
+                      ? 'bg-white text-[#0099FF] shadow-xs dark:bg-[#262a34] dark:text-[#38BDF8]'
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                   }`}
                 >

@@ -42,7 +42,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           strokeDasharray={circumference}
           strokeDashoffset={offset}
           strokeLinecap="round"
-          className="text-[#3f5efb] transition-[stroke-dashoffset] duration-300 dark:text-[#7f94ff]"
+          className="text-[#0099FF] transition-[stroke-dashoffset] duration-300 dark:text-[#38BDF8]"
         />
       </svg>
       <span className="absolute text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-100">

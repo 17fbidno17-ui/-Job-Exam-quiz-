@@ -24,8 +24,8 @@ export default defineConfig(() => {
           short_name: 'Eng 2nd',
           description:
             'Mobile study app for English 2nd Paper featuring Preposition and Sentence Transformation quizzes with offline support.',
-          theme_color: '#3f5efb',
-          background_color: '#f8fafc',
+          theme_color: '#0099FF',
+          background_color: '#f5f6fa',
           display: 'standalone',
           orientation: 'portrait-primary',
           start_url: '/',

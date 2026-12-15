@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowRight } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { BookOpenCheck, ChevronRight, FileText, Search, X } from 'lucide-react';
 import {
   ENGLISH_SECOND_PAPER_MODULES,
   QuizId,
@@ -24,6 +24,8 @@ export const EnglishSecondPaperSection: React.FC<EnglishSecondPaperSectionProps>
   statsByQuiz,
   onSyncStats,
 }) => {
+  const [searchQuery, setSearchQuery] = useState('');
+
   const totalQuestions = ENGLISH_SECOND_PAPER_MODULES.reduce(
     (sum, mod) => sum + mod.totalQuestions,
     0
@@ -41,6 +43,18 @@ export const EnglishSecondPaperSection: React.FC<EnglishSecondPaperSectionProps>
   const overallCompletion =
     totalQuestions > 0 ? Math.round((totalAnswered / totalQuestions) * 100) : 0;
 
+  const filteredModules = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return ENGLISH_SECOND_PAPER_MODULES;
+    return ENGLISH_SECOND_PAPER_MODULES.filter(
+      (mod) =>
+        mod.title.toLowerCase().includes(q) ||
+        mod.subtitle.toLowerCase().includes(q) ||
+        mod.source.toLowerCase().includes(q) ||
+        mod.kicker.toLowerCase().includes(q)
+    );
+  }, [searchQuery]);
+
   const activeModule =
     subView === 'preposition'
       ? ENGLISH_SECOND_PAPER_MODULES[0]
@@ -48,22 +62,32 @@ export const EnglishSecondPaperSection: React.FC<EnglishSecondPaperSectionProps>
         ? ENGLISH_SECOND_PAPER_MODULES[1]
         : null;
 
+  if (activeModule) {
+    return (
+      <QuizViewer
+        activeModule={activeModule}
+        onBack={() => onChangeSubView('overview')}
+        onSyncStats={onSyncStats}
+      />
+    );
+  }
+
   return (
-    <section className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-5 sm:px-6 lg:py-8">
-      {/* Section Header & Inner Part Switcher */}
-      <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-slate-800 lg:flex-row lg:items-end lg:justify-between">
+    <section className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-4 sm:px-6 lg:py-6">
+      {/* QQ Section Top Header & Inline Part Switcher */}
+      <div className="flex flex-col gap-3 pb-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             English 2nd Paper · {totalQuestions} Questions · Offline Ready
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100 [text-wrap:balance]">
+          <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100 [text-wrap:balance]">
             English 2nd Paper
           </h1>
         </div>
 
-        {/* Inner Switcher inside English 2nd Paper */}
+        {/* QQ Segmented Channel Switcher */}
         <div
-          className="inline-flex w-full items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800 sm:w-auto"
+          className="inline-flex w-full items-center gap-1 rounded-xl bg-white p-1 border border-slate-200/80 dark:border-[#262a34] dark:bg-[#1b1e24] sm:w-auto"
           role="tablist"
           aria-label="English 2nd Paper parts"
         >
@@ -75,139 +99,152 @@ export const EnglishSecondPaperSection: React.FC<EnglishSecondPaperSectionProps>
               onSyncStats();
               onChangeSubView('overview');
             }}
-            className={`min-h-[40px] flex-1 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap sm:flex-none ${
+            className={`min-h-[38px] flex-1 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap sm:flex-none ${
               subView === 'overview'
-                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-white'
+                ? 'bg-[#0099FF] text-white'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             All Parts
           </button>
-          {ENGLISH_SECOND_PAPER_MODULES.map((mod) => {
-            const active = subView === mod.id;
-            return (
-              <button
-                key={mod.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  onSyncStats();
-                  onChangeSubView(mod.id);
-                }}
-                className={`min-h-[40px] flex-1 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap sm:flex-none ${
-                  active
-                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
-                }`}
-              >
-                {mod.shortTitle}
-              </button>
-            );
-          })}
+          {ENGLISH_SECOND_PAPER_MODULES.map((mod) => (
+            <button
+              key={mod.id}
+              type="button"
+              role="tab"
+              aria-selected={false}
+              onClick={() => {
+                onSyncStats();
+                onChangeSubView(mod.id);
+              }}
+              className="min-h-[38px] flex-1 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 whitespace-nowrap sm:flex-none"
+            >
+              {mod.shortTitle}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Either active HTML Quiz inside English 2nd Paper, or the 2-part Overview */}
-      {activeModule ? (
-        <div className="mt-5 flex flex-1 flex-col">
-          <QuizViewer activeModule={activeModule} onSyncStats={onSyncStats} />
+      <div className="space-y-4">
+        {/* QQ Signature Search Bar */}
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search Preposition, Sentence Transformation, Eminent, MASTER..."
+            aria-label="Search English 2nd Paper quizzes"
+            className="min-h-[44px] w-full rounded-xl border border-slate-200/80 bg-white pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0099FF] focus:outline-none dark:border-[#262a34] dark:bg-[#1b1e24] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#38BDF8]"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
-      ) : (
-        <div className="mt-6 space-y-6">
-          {/* Two HTML Quiz Parts inside English 2nd Paper */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {ENGLISH_SECOND_PAPER_MODULES.map((mod: QuizModuleMeta) => {
-              const st = statsByQuiz[mod.id];
-              const ctaLabel = st.hasActiveBatch
-                ? `Continue Batch (${st.activeBatchPos}/${st.activeBatchTotal})`
-                : st.answered > 0 && st.remaining > 0
-                  ? `Continue (${st.remaining} left)`
-                  : st.answered >= mod.totalQuestions
-                    ? 'Review & Practice Wrong'
-                    : `Open ${mod.shortTitle}`;
 
-              return (
-                <article
-                  key={mod.id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 transition-colors hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                          {mod.kicker} · {mod.source}
-                        </p>
-                        <h2 className="mt-1.5 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100">
+        {/* QQ Conversation / Module Tap List */}
+        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-[#262a34] dark:bg-[#1b1e24]">
+          {filteredModules.length === 0 ? (
+            <div className="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              No quiz modules match &ldquo;{searchQuery}&rdquo;.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-[#262a34]">
+              {filteredModules.map((mod: QuizModuleMeta) => {
+                const st = statsByQuiz[mod.id];
+                const Icon = mod.id === 'preposition' ? BookOpenCheck : FileText;
+                const iconBg =
+                  mod.id === 'preposition'
+                    ? 'from-[#0099FF] to-[#12B7F5]'
+                    : 'from-[#2563EB] to-[#38BDF8]';
+                const statusText = st.hasActiveBatch
+                  ? `Batch in progress (${st.activeBatchPos}/${st.activeBatchTotal})`
+                  : st.answered > 0
+                    ? `${st.answered}/${mod.totalQuestions} done · ${st.accuracy}% accuracy`
+                    : `${mod.totalQuestions} questions ready`;
+
+                return (
+                  <button
+                    key={mod.id}
+                    type="button"
+                    onClick={() => {
+                      onSyncStats();
+                      onChangeSubView(mod.id);
+                    }}
+                    className="flex w-full min-h-[82px] items-center gap-4 px-4 py-4 text-left transition-colors hover:bg-[#f5f6fa]/80 active:bg-[#eef3fc] dark:hover:bg-[#232730] dark:active:bg-[#272c38] sm:px-5"
+                  >
+                    <div
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${iconBg} text-white`}
+                    >
+                      <Icon className="h-6 w-6" />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h2 className="text-base font-bold text-slate-900 truncate dark:text-slate-100">
                           {mod.title}
                         </h2>
+                        <span className="text-xs font-semibold tabular-nums text-[#0099FF] shrink-0 dark:text-[#38BDF8]">
+                          {st.remaining} left
+                        </span>
                       </div>
-                      <ProgressRing percent={st.completion} size={52} strokeWidth={5} />
+                      <p className="mt-0.5 text-xs text-slate-500 truncate dark:text-slate-400">
+                        {mod.source} · {statusText}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-600 line-clamp-1 dark:text-slate-300">
+                        {mod.subtitle}
+                      </p>
                     </div>
 
-                    <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                      {mod.subtitle}
-                    </p>
-
-                    <div className="mt-6 grid grid-cols-3 gap-3 border-t border-slate-100 pt-5 dark:border-slate-800">
-                      <div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">Answered</div>
-                        <div className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                          {st.answered}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">Remaining</div>
-                        <div className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                          {st.remaining}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">Accuracy</div>
-                        <div className="mt-1 text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                          {st.accuracy}%
-                        </div>
-                      </div>
+                    <div className="hidden sm:flex items-center gap-3 shrink-0">
+                      <ProgressRing percent={st.completion} size={44} strokeWidth={4} />
                     </div>
-                  </div>
-
-                  <div className="mt-6">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSyncStats();
-                        onChangeSubView(mod.id);
-                      }}
-                      className="inline-flex min-h-[48px] w-full items-center justify-between rounded-xl bg-[#3f5efb] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#324de0] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3f5efb]"
-                    >
-                      <span className="truncate">{ctaLabel}</span>
-                      <ArrowRight className="h-4 w-4 shrink-0" />
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          {/* Combined Section Summary */}
-          <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center gap-4">
-              <ProgressRing percent={overallCompletion} size={52} strokeWidth={5} />
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  Combined English 2nd Paper Progress
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                  {totalAnswered} of {totalQuestions} answered · {overallAccuracy}% accuracy
-                </p>
-              </div>
+                    <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
+                  </button>
+                );
+              })}
             </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">
-              Both HTML modules save progress locally on your device.
-            </div>
-          </div>
+          )}
         </div>
-      )}
+
+        {/* QQ-Style Quick Stats Grid */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-[#262a34] dark:bg-[#1b1e24] lg:col-span-2">
+            <ProgressRing percent={overallCompletion} size={52} strokeWidth={5} />
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                English 2nd Paper Study Summary
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                {totalAnswered} of {totalQuestions} answered · {overallAccuracy}% overall accuracy
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              onSyncStats();
+              onChangeSubView(
+                statsByQuiz.preposition.hasActiveBatch ||
+                  statsByQuiz.preposition.remaining >= statsByQuiz.sentence.remaining
+                  ? 'preposition'
+                  : 'sentence'
+              );
+            }}
+            className="flex min-h-[56px] items-center justify-center rounded-2xl bg-gradient-to-r from-[#0099FF] to-[#12B7F5] px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-95 active:scale-[0.99]"
+          >
+            Quick Start Practice
+          </button>
+        </div>
+      </div>
     </section>
   );
 };
