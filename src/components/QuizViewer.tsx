@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Maximize2, Minimize2, RotateCw } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ChevronLeft, ChevronRight, RotateCw } from 'lucide-react';
 import { QuizModuleMeta } from '../data/quizzes';
 
 interface QuizViewerProps {
@@ -8,48 +8,138 @@ interface QuizViewerProps {
   onSyncStats: () => void;
 }
 
+export function tryAutoFullscreen() {
+  try {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) {
+      const result = el.requestFullscreen();
+      if (result && typeof result.catch === 'function') {
+        result.catch(() => {});
+      }
+    }
+  } catch {
+    // Ignore when browser/iframe/WebView blocks fullscreen
+  }
+}
+
 export const QuizViewer: React.FC<QuizViewerProps> = ({
   activeModule,
   onBack,
   onSyncStats,
 }) => {
   const [reloadKey, setReloadKey] = useState(0);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [swipeState, setSwipeState] = useState<{
+    edge: 'left' | 'right';
+    progress: number;
+  } | null>(null);
 
-  const canFullscreen =
-    typeof document !== 'undefined' && Boolean(document.documentElement.requestFullscreen);
+  const gestureRef = useRef<{
+    active: boolean;
+    edge: 'left' | 'right';
+    startX: number;
+    startY: number;
+    progress: number;
+  }>({
+    active: false,
+    edge: 'left',
+    startX: 0,
+    startY: 0,
+    progress: 0,
+  });
+
+  const handleBack = useCallback(() => {
+    onSyncStats();
+    onBack();
+  }, [onBack, onSyncStats]);
 
   useEffect(() => {
-    const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
+    tryAutoFullscreen();
 
-  const toggleFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'QUIZ_BACK') {
+        handleBack();
+      } else if (event.data?.type === 'QUIZ_ENSURE_FULLSCREEN') {
+        tryAutoFullscreen();
       }
-    } catch {
-      // Ignore if fullscreen is blocked by host frame
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [handleBack]);
+
+  const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) {
+      gestureRef.current.active = false;
+      return;
+    }
+    const touch = e.touches[0];
+    const width = window.innerWidth;
+    if (touch.clientX <= 36) {
+      gestureRef.current = {
+        active: true,
+        edge: 'left',
+        startX: touch.clientX,
+        startY: touch.clientY,
+        progress: 0,
+      };
+    } else if (touch.clientX >= width - 36) {
+      gestureRef.current = {
+        active: true,
+        edge: 'right',
+        startX: touch.clientX,
+        startY: touch.clientY,
+        progress: 0,
+      };
+    } else {
+      gestureRef.current.active = false;
     }
   };
 
+  const onTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (!g.active || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    const dx = touch.clientX - g.startX;
+    const dy = touch.clientY - g.startY;
+    if (Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx)) {
+      g.active = false;
+      setSwipeState(null);
+      return;
+    }
+    const progress = g.edge === 'left' ? dx : -dx;
+    g.progress = progress;
+    if (progress > 14) {
+      setSwipeState({ edge: g.edge, progress });
+    } else {
+      setSwipeState(null);
+    }
+  };
+
+  const onTouchEnd = () => {
+    const g = gestureRef.current;
+    if (g.active && g.progress >= 65) {
+      handleBack();
+    }
+    g.active = false;
+    g.progress = 0;
+    setSwipeState(null);
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex h-dvh w-screen flex-col bg-[#f4f6fb] pt-safe pb-safe px-safe dark:bg-[#121622]">
+    <div
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchEnd}
+      className="fixed inset-0 z-50 flex h-dvh w-screen flex-col bg-[#f5f6fa] pt-safe pb-safe px-safe dark:bg-[#111318]"
+    >
       {/* Full-Page Top Bar with Top-Left Back Button */}
       <header className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-2 sm:px-4 dark:border-[#262a34] dark:bg-[#1b1e24]">
         <button
           type="button"
-          onClick={() => {
-            onSyncStats();
-            onBack();
-          }}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-[#0099FF] transition-colors hover:bg-[#f5f6fa] active:bg-[#eef3fc] dark:text-[#38BDF8] dark:hover:bg-[#262a34] shrink-0"
+          onClick={handleBack}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-[#0099FF] transition-colors hover:bg-[#f5f6fa] active:bg-[#eef3fc] dark:text-[#38BDF8] dark:hover:bg-[#262a34] whitespace-nowrap shrink-0"
         >
           <ArrowLeft className="h-5 w-5 shrink-0" />
           <span>Back</span>
@@ -64,32 +154,15 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
-          {canFullscreen && (
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
-              title={isFullscreen ? 'Exit full screen' : 'Full screen'}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-[#f5f6fa] hover:text-[#0099FF] dark:text-slate-400 dark:hover:bg-[#262a34] dark:hover:text-[#38BDF8]"
-            >
-              {isFullscreen ? (
-                <Minimize2 className="h-4 w-4" />
-              ) : (
-                <Maximize2 className="h-4 w-4" />
-              )}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setReloadKey((k) => k + 1)}
-            aria-label="Reload quiz"
-            title="Reload quiz"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-[#f5f6fa] hover:text-[#0099FF] dark:text-slate-400 dark:hover:bg-[#262a34] dark:hover:text-[#38BDF8]"
-          >
-            <RotateCw className="h-4 w-4" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setReloadKey((k) => k + 1)}
+          aria-label="Reload quiz"
+          title="Reload quiz"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-[#f5f6fa] hover:text-[#0099FF] dark:text-slate-400 dark:hover:bg-[#262a34] dark:hover:text-[#38BDF8] shrink-0"
+        >
+          <RotateCw className="h-4 w-4" />
+        </button>
       </header>
 
       {/* Edge-to-edge Full-Page Quiz Frame */}
@@ -100,9 +173,29 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
           title={activeModule.title}
           onLoad={onSyncStats}
           allowFullScreen
-          className="h-full w-full border-0 bg-[#f4f6fb] dark:bg-[#121622]"
+          className="h-full w-full border-0 bg-[#f5f6fb] dark:bg-[#111318]"
         />
       </div>
+
+      {/* Android Edge-Swipe Back Indicator */}
+      {swipeState && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none fixed top-1/2 z-50 flex h-14 w-9 -translate-y-1/2 items-center justify-center rounded-full shadow-lg transition-colors ${
+            swipeState.edge === 'left' ? 'left-3' : 'right-3'
+          } ${
+            swipeState.progress >= 65
+              ? 'bg-[#0099FF] text-white'
+              : 'bg-white/95 text-slate-700 dark:bg-[#1b1e24]/95 dark:text-slate-200'
+          }`}
+        >
+          {swipeState.edge === 'left' ? (
+            <ChevronLeft className="h-5 w-5" />
+          ) : (
+            <ChevronRight className="h-5 w-5" />
+          )}
+        </div>
+      )}
     </div>
   );
 };

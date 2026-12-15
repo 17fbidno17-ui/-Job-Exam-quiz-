@@ -53,8 +53,8 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/*.zip', '**/Screenshot_*'],
-          navigateFallbackDenylist: [/\.zip$/, /^\/assets\/aistudio\//],
+          globIgnores: ['**/*.zip', '**/Screenshot_*', '**/download.html'],
+          navigateFallbackDenylist: [/\.zip$/, /^\/assets\/aistudio\//, /\/download\.html/],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -101,6 +101,13 @@ export default defineConfig(() => {
             res.setHeader('Content-Disposition', 'attachment; filename="english-2nd-paper-project.zip"');
             res.setHeader('Cache-Control', 'no-store');
             fs.createReadStream(zipPath).pipe(res);
+          });
+          server.middlewares.use('/download.html', (_req, res, next) => {
+            const htmlPath = path.resolve(__dirname, 'public/download.html');
+            if (!fs.existsSync(htmlPath)) return next();
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            fs.createReadStream(htmlPath).pipe(res);
           });
         },
       },

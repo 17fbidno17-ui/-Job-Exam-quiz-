@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
-  Maximize2,
+  ChevronLeft,
+  ChevronRight,
   MessageSquareText,
-  Minimize2,
   Moon,
   Sun,
   User,
@@ -15,6 +15,7 @@ import {
 } from './components/EnglishSecondPaperSection';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProgressView } from './components/ProgressView';
+import { tryAutoFullscreen } from './components/QuizViewer';
 import {
   ENGLISH_SECOND_PAPER_MODULES,
   QuizId,
@@ -47,19 +48,44 @@ export default function App() {
     return 'system';
   });
   const [isDarkActive, setIsDarkActive] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [swipeState, setSwipeState] = useState<{
+    edge: 'left' | 'right';
+    progress: number;
+  } | null>(null);
 
-  const canFullscreen =
-    typeof document !== 'undefined' && Boolean(document.documentElement.requestFullscreen);
+  const gestureRef = useRef<{
+    active: boolean;
+    edge: 'left' | 'right';
+    startX: number;
+    startY: number;
+    progress: number;
+  }>({
+    active: false,
+    edge: 'left',
+    startX: 0,
+    startY: 0,
+    progress: 0,
+  });
 
   const syncStats = useCallback(() => {
     setStatsByQuiz(computeAllStats());
   }, []);
 
+  const openTab = useCallback((nextTab: AppTab) => {
+    tryAutoFullscreen();
+    if (nextTab !== 'english-2nd') {
+      window.history.pushState({ tab: nextTab }, '');
+    }
+    setActiveTab(nextTab);
+  }, []);
+
   const openEnglishSubView = useCallback(
     (next: EnglishSecondPaperSubView) => {
-      if (next !== 'overview' && englishSubView === 'overview') {
-        window.history.pushState({ quizView: next }, '');
+      if (next !== 'overview') {
+        tryAutoFullscreen();
+        if (englishSubView === 'overview') {
+          window.history.pushState({ quizView: next }, '');
+        }
       }
       setEnglishSubView(next);
     },
@@ -67,23 +93,25 @@ export default function App() {
   );
 
   useEffect(() => {
+    const onFirstTap = () => {
+      tryAutoFullscreen();
+    };
+    window.addEventListener('pointerup', onFirstTap, { once: true, capture: true });
+    return () => window.removeEventListener('pointerup', onFirstTap, { capture: true });
+  }, []);
+
+  useEffect(() => {
     const onPopState = () => {
+      syncStats();
       if (englishSubView !== 'overview') {
-        syncStats();
         setEnglishSubView('overview');
+      } else if (activeTab !== 'english-2nd') {
+        setActiveTab('english-2nd');
       }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [englishSubView, syncStats]);
-
-  useEffect(() => {
-    const onFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    };
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
+  }, [activeTab, englishSubView, syncStats]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -122,18 +150,6 @@ export default function App() {
     };
   }, [syncStats]);
 
-  const toggleFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch {
-      // Ignore if fullscreen is blocked by host frame
-    }
-  };
-
   const totalQuestions = ENGLISH_SECOND_PAPER_MODULES.reduce(
     (acc, m) => acc + m.totalQuestions,
     0
@@ -142,9 +158,75 @@ export default function App() {
     statsByQuiz.preposition.answered + statsByQuiz.sentence.answered;
 
   const isInsideQuiz = activeTab === 'english-2nd' && englishSubView !== 'overview';
+  const canSwipeBackOuter = !isInsideQuiz && activeTab !== 'english-2nd';
+
+  const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!canSwipeBackOuter || e.touches.length !== 1) {
+      gestureRef.current.active = false;
+      return;
+    }
+    const touch = e.touches[0];
+    const width = window.innerWidth;
+    if (touch.clientX <= 36) {
+      gestureRef.current = {
+        active: true,
+        edge: 'left',
+        startX: touch.clientX,
+        startY: touch.clientY,
+        progress: 0,
+      };
+    } else if (touch.clientX >= width - 36) {
+      gestureRef.current = {
+        active: true,
+        edge: 'right',
+        startX: touch.clientX,
+        startY: touch.clientY,
+        progress: 0,
+      };
+    } else {
+      gestureRef.current.active = false;
+    }
+  };
+
+  const onTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (!g.active || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    const dx = touch.clientX - g.startX;
+    const dy = touch.clientY - g.startY;
+    if (Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx)) {
+      g.active = false;
+      setSwipeState(null);
+      return;
+    }
+    const progress = g.edge === 'left' ? dx : -dx;
+    g.progress = progress;
+    if (progress > 14) {
+      setSwipeState({ edge: g.edge, progress });
+    } else {
+      setSwipeState(null);
+    }
+  };
+
+  const onTouchEnd = () => {
+    const g = gestureRef.current;
+    if (g.active && g.progress >= 65) {
+      syncStats();
+      setActiveTab('english-2nd');
+    }
+    g.active = false;
+    g.progress = 0;
+    setSwipeState(null);
+  };
 
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-[#f5f6fa] pt-safe px-safe text-slate-900 dark:bg-[#111318] dark:text-slate-100">
+    <div
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchEnd}
+      className="flex min-h-dvh w-full flex-col bg-[#f5f6fa] pt-safe px-safe text-slate-900 dark:bg-[#111318] dark:text-slate-100"
+    >
       {/* QQ Top Navigation Bar (hidden when inside full-page quiz) */}
       {!isInsideQuiz && (
         <header className="border-b border-slate-200/80 bg-white dark:border-[#262a34] dark:bg-[#1b1e24] md:sticky md:top-0 md:z-30">
@@ -168,7 +250,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   syncStats();
-                  setActiveTab('english-2nd');
+                  openTab('english-2nd');
                 }}
                 className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
                   activeTab === 'english-2nd'
@@ -182,7 +264,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   syncStats();
-                  setActiveTab('progress');
+                  openTab('progress');
                 }}
                 className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
                   activeTab === 'progress'
@@ -196,7 +278,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   syncStats();
-                  setActiveTab('developer');
+                  openTab('developer');
                 }}
                 className={`py-1 transition-colors whitespace-nowrap shrink-0 ${
                   activeTab === 'developer'
@@ -208,23 +290,8 @@ export default function App() {
               </button>
             </nav>
 
-            {/* Zone 3: 1 primary action group */}
+            {/* Zone 3: 1 primary action */}
             <div className="flex items-center gap-2 shrink-0">
-              {canFullscreen && (
-                <button
-                  type="button"
-                  onClick={toggleFullscreen}
-                  aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
-                  title={isFullscreen ? 'Exit full screen' : 'Full screen'}
-                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl bg-[#f5f6fa] text-slate-700 transition-colors hover:bg-slate-200/70 dark:bg-[#262a34] dark:text-slate-200 dark:hover:bg-[#313644]"
-                >
-                  {isFullscreen ? (
-                    <Minimize2 className="h-4 w-4" />
-                  ) : (
-                    <Maximize2 className="h-4 w-4" />
-                  )}
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => setThemeMode(isDarkActive ? 'light' : 'dark')}
@@ -278,6 +345,26 @@ export default function App() {
 
       <OfflineIndicator />
 
+      {/* Android Edge-Swipe Back Indicator for outer tabs */}
+      {swipeState && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none fixed top-1/2 z-50 flex h-14 w-9 -translate-y-1/2 items-center justify-center rounded-full shadow-lg transition-colors ${
+            swipeState.edge === 'left' ? 'left-3' : 'right-3'
+          } ${
+            swipeState.progress >= 65
+              ? 'bg-[#0099FF] text-white'
+              : 'bg-white/95 text-slate-700 dark:bg-[#1b1e24]/95 dark:text-slate-200'
+          }`}
+        >
+          {swipeState.edge === 'left' ? (
+            <ChevronLeft className="h-5 w-5" />
+          ) : (
+            <ChevronRight className="h-5 w-5" />
+          )}
+        </div>
+      )}
+
       {/* QQ Mobile Bottom Tab Bar (hidden inside full-page quiz) */}
       {!isInsideQuiz && (
         <nav
@@ -300,7 +387,7 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     syncStats();
-                    setActiveTab(tab.id);
+                    openTab(tab.id);
                   }}
                   className={`flex min-h-[44px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium tracking-tight transition-colors ${
                     active

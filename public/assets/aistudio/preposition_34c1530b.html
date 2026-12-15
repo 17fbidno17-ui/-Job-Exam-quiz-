@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Preposition Quiz Portal</title>
 <style>
-  :root { --bg:#f4f6fb; --card:#fff; --text:#1d2433; --muted:#6b7385; --accent:#3f5efb; --ok:#1e9e5a; --bad:#d64545; --picked:#3f5efb; }
+  :root { --bg:#f5f6fa; --card:#fff; --text:#1d2433; --muted:#6b7385; --accent:#0099FF; --ok:#1e9e5a; --bad:#d64545; --picked:#0099FF; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#121622; --card:#1c2130; --text:#e8ebf3; --muted:#9aa3b8; --accent:#7f94ff; --ok:#3cc97f; --bad:#ff6b6b; --picked:#7f94ff; }
+    :root { --bg:#111318; --card:#1b1e24; --text:#e8ebf3; --muted:#9aa3b8; --accent:#38BDF8; --ok:#3cc97f; --bad:#ff6b6b; --picked:#38BDF8; }
   }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; justify-content:center; padding:16px; }
-  .app { width:100%; max-width:560px; }
-  .card { background:var(--card); border-radius:14px; padding:20px; box-shadow:0 2px 10px rgba(0,0,0,.08); }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); min-height:100dvh; display:flex; justify-content:center; padding:10px; }
+  .app { width:100%; max-width:960px; }
+  .card { background:var(--card); border-radius:16px; padding:18px; box-shadow:0 2px 10px rgba(0,0,0,.06); }
   h1 { font-size:1.3rem; margin:0 0 6px; }
   .muted { color:var(--muted); font-size:.92rem; }
   p.muted { margin:0; }
@@ -47,6 +47,8 @@
   .modal .mtext { font-size:1.15rem; line-height:1.6; margin:12px 0 20px; color:var(--text); }
   .modal .btn { width:100%; }
   .modal-wrap.hidden { display:none; }
+  .edge-back { position:fixed; top:50%; width:38px; height:56px; border-radius:999px; background:var(--card); color:var(--text); border:1px solid rgba(100,116,139,.25); box-shadow:0 6px 20px rgba(0,0,0,.18); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700; pointer-events:none; opacity:0; z-index:95; transition:background-color .12s, color .12s; }
+  .edge-back.ready { background:var(--accent); color:#fff; border-color:transparent; }
 </style>
 </head>
 <body>
@@ -104,6 +106,7 @@
     <div class="feedback" id="feedback"></div>
     <div class="row">
       <button class="btn secondary" id="quitBtn">Save &amp; exit</button>
+      <button class="btn secondary" id="finishNowBtn" disabled>Show answers</button>
       <button class="btn" id="nextBtn" disabled>Next</button>
     </div>
   </div>
@@ -128,6 +131,7 @@
     <button class="btn" id="mClose">Close</button>
   </div>
 </div>
+<div id="edgeBack" class="edge-back" aria-hidden="true">‹</div>
 <script>
 const QUESTIONS = [
 ["The politician is admired ___ his creativity and honesty.", ["with both","is both","by both","for both"], 3],
@@ -345,6 +349,7 @@ function shuffleArr(a){ for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.
 function runBatch(){
   const b = st.batch;
   if (!b) return home();
+  if (b.label === "All remaining" && b.instant) { b.instant = false; save(); }
   if (b.pos >= b.ids.length) return finish();
   const i = b.ids[b.pos];
   const [text, opts] = QUESTIONS[i];
@@ -365,6 +370,7 @@ function runBatch(){
     btn.onclick = () => choose(i, orig, btn);
     box.appendChild(btn);
   });
+  $("finishNowBtn").disabled = !(b.results && b.results.length > 0);
   show("quiz");
 }
 
@@ -393,13 +399,16 @@ function choose(i, orig, btn){
     $("feedback").textContent = "Saved. You can change it until you press Next. Answers are shown at the end of this batch.";
   }
   $("nextBtn").disabled = false;
+  $("finishNowBtn").disabled = false;
 }
 
 $("nextBtn").onclick = () => { st.batch.pos++; save(); runBatch(); };
 $("quitBtn").onclick = () => { save(); home(); };
+$("finishNowBtn").onclick = () => { if (st.batch && st.batch.results && st.batch.results.length) finish(); };
 
 function finish(){
   const b = st.batch;
+  if (!b) return home();
   const total = b.results.length;
   const correct = b.results.filter(r => r.ok).length;
   if (total) st.history.push({ date: new Date().toLocaleDateString(), total, correct, label: b.label || "" });
@@ -408,27 +417,44 @@ function finish(){
   $("scoreText").textContent = `${correct} / ${total}`;
   const bpct = total ? Math.round(correct/total*100) : 0;
   $("scoreSub").textContent = total ? bpct + "% correct" : "Nothing answered";
-  showMsg(bpct, total ? `${correct}/${total}` : "");
+  $("scoreMsg").textContent = total ? msgFor(bpct) : "";
   const rl = $("reviewList"); rl.innerHTML = "";
   if (total) {
-    const h = document.createElement("p"); h.className = "muted"; h.textContent = "Review of this batch:"; rl.appendChild(h);
+    const h = document.createElement("p");
+    h.className = "muted";
+    h.style.fontWeight = "600";
+    h.style.marginBottom = "8px";
+    h.textContent = `Answers & Review (${total} questions):`;
+    rl.appendChild(h);
     b.results.forEach(r => {
       const [text, opts, ans] = QUESTIONS[r.i];
       const d = document.createElement("div"); d.className = "review";
-      const t = document.createElement("div"); t.textContent = (r.i+1) + ". " + text; d.appendChild(t);
-      const y = document.createElement("div"); y.style.color = r.ok ? "var(--ok)" : "var(--bad)"; y.textContent = "Your answer: " + opts[r.orig] + (r.ok ? " ✓" : " ✗"); d.appendChild(y);
-      if (!r.ok) { const c = document.createElement("div"); c.style.color = "var(--ok)"; c.textContent = "Correct: " + opts[ans]; d.appendChild(c); }
+      const t = document.createElement("div");
+      t.style.fontWeight = "600";
+      t.textContent = (r.i+1) + ". " + text;
+      d.appendChild(t);
+      const y = document.createElement("div");
+      y.style.marginTop = "4px";
+      y.style.color = r.ok ? "var(--ok)" : "var(--bad)";
+      y.textContent = "Your answer: " + (opts[r.orig] ?? "—") + (r.ok ? " ✓" : " ✗");
+      d.appendChild(y);
+      const c = document.createElement("div");
+      c.style.marginTop = "2px";
+      c.style.color = "var(--ok)";
+      c.textContent = "Correct answer: " + (opts[ans] ?? "—");
+      d.appendChild(c);
       rl.appendChild(d);
     });
   }
   show("result");
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 $("batchBtn").onclick = () => {
   const n = Math.max(1, parseInt($("batchN").value, 10) || 30);
   startBatch(orderIds(remaining()).slice(0, n), `Batch ${n}`);
 };
-$("allBtn").onclick = () => startBatch(orderIds(remaining()), "All remaining", true);
+$("allBtn").onclick = () => startBatch(orderIds(remaining()), "All remaining", false);
 $("wrongBtn").onclick = () => startBatch(orderIds(wrongIdx()), "Wrong answers");
 $("contBtn").onclick = () => {
   if (st.batch) return runBatch();
@@ -466,6 +492,64 @@ if (allIdx().some(i => st.answers[i] !== undefined)) {
   const c = allIdx().filter(isCorrect).length;
   showMsg(Math.round(c/a*100), "Overall progress");
 }
+
+(function initAndroidGestures(){
+  const indicator = $("edgeBack");
+  let active = false, edge = "left", startX = 0, startY = 0, progress = 0;
+
+  document.addEventListener("pointerup", () => {
+    try { window.parent.postMessage({ type: "QUIZ_ENSURE_FULLSCREEN" }, "*"); } catch(e) {}
+  }, { passive: true });
+
+  document.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { active = false; return; }
+    const t = e.touches[0];
+    const w = window.innerWidth;
+    if (t.clientX <= 36) {
+      active = true; edge = "left"; startX = t.clientX; startY = t.clientY; progress = 0;
+    } else if (t.clientX >= w - 36) {
+      active = true; edge = "right"; startX = t.clientX; startY = t.clientY; progress = 0;
+    } else {
+      active = false;
+    }
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (e) => {
+    if (!active || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    if (Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx)) {
+      active = false;
+      indicator.style.opacity = "0";
+      return;
+    }
+    progress = edge === "left" ? dx : -dx;
+    if (progress > 14) {
+      const clamped = Math.min(progress, 90);
+      indicator.textContent = edge === "left" ? "‹" : "›";
+      indicator.style.left = edge === "left" ? Math.min(18, clamped * 0.25) + "px" : "auto";
+      indicator.style.right = edge === "right" ? Math.min(18, clamped * 0.25) + "px" : "auto";
+      indicator.style.transform = "translateY(-50%) scale(" + (0.85 + Math.min(0.2, clamped / 350)) + ")";
+      indicator.style.opacity = String(Math.min(1, progress / 65));
+      indicator.classList.toggle("ready", progress >= 65);
+    } else {
+      indicator.style.opacity = "0";
+    }
+  }, { passive: true });
+
+  function endGesture() {
+    if (active && progress >= 65) {
+      try { window.parent.postMessage({ type: "QUIZ_BACK" }, "*"); } catch(e) {}
+    }
+    active = false;
+    progress = 0;
+    indicator.style.opacity = "0";
+    indicator.classList.remove("ready");
+  }
+  document.addEventListener("touchend", endGesture, { passive: true });
+  document.addEventListener("touchcancel", endGesture, { passive: true });
+})();
 </script>
 </body>
 </html>
