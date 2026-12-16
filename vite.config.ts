@@ -28,7 +28,7 @@ export default defineConfig(() => {
           theme_color: '#0099FF',
           background_color: '#f5f6fa',
           display: 'standalone',
-          orientation: 'portrait-primary',
+          orientation: 'any',
           start_url: '/',
           scope: '/',
           icons: [
@@ -135,6 +135,9 @@ export default defineConfig(() => {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
+    },
+    build: {
+      target: ['es2019', 'chrome70', 'safari13', 'firefox68', 'edge79'],
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

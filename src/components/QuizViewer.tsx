@@ -12,11 +12,23 @@ interface QuizViewerProps {
 
 export function tryAutoFullscreen() {
   try {
-    const el = document.documentElement;
-    if (!document.fullscreenElement && el.requestFullscreen) {
-      const result = el.requestFullscreen();
-      if (result && typeof result.catch === 'function') {
-        result.catch(() => {});
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+    };
+    const el = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+      msRequestFullscreen?: () => Promise<void> | void;
+    };
+    if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+      const req =
+        el.requestFullscreen ||
+        el.webkitRequestFullscreen ||
+        el.msRequestFullscreen;
+      if (typeof req === 'function') {
+        const result = req.call(el);
+        if (result && typeof (result as Promise<void>).catch === 'function') {
+          (result as Promise<void>).catch(() => {});
+        }
       }
     }
   } catch {
