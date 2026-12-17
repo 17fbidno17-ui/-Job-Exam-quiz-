@@ -77,7 +77,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             {overallAccuracy}%
           </div>
           <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Across English, Bangla &amp; Math quizzes
+            Across English, Bangla, Math &amp; Mental Ability
           </div>
         </div>
       </div>
@@ -99,6 +99,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 </div>
                 <div className="text-xs text-slate-500 truncate dark:text-slate-400">
                   {mod.kicker} · {st.answered}/{mod.totalQuestions} answered · {st.accuracy}% accuracy
+                  {st.hardCount > 0 ? ` · ${st.hardCount} hard` : ''}
                 </div>
               </div>
               <div className="flex items-center gap-3 shrink-0">

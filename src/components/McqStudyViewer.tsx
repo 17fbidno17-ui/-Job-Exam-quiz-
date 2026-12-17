@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Bookmark,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -13,6 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { MCQ_STUDY_BANK, McqTopic, StudyMcqItem } from '../data/mcqBank';
+import { getQuizStorageKey } from '../data/quizzes';
+import { BookSolutionRenderer } from './BookSolutionRenderer';
 import { MathText } from './MathText';
 import { tryAutoFullscreen } from './QuizViewer';
 
@@ -26,10 +29,34 @@ interface McqStudyViewerProps {
   onToggleTheme?: () => void;
 }
 
-type FocusFilter = 'all' | 3 | 2 | 1 | 'repeated';
+type FocusFilter = 'all' | 3 | 2 | 1 | 'repeated' | 'hard';
 
 const PAGE_SIZE = 30;
 const OPTION_LABELS = ['A', 'B', 'C', 'D', 'E'];
+
+function readHardMap(storageKey: string): Record<string, boolean> {
+  if (!storageKey || typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as { hard?: Record<string, boolean> };
+    return parsed.hard && typeof parsed.hard === 'object' ? parsed.hard : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeHardMap(storageKey: string, hard: Record<string, boolean>) {
+  if (!storageKey || typeof window === 'undefined') return;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+    parsed.hard = hard;
+    window.localStorage.setItem(storageKey, JSON.stringify(parsed));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function importanceBadge(
   level: 1 | 2 | 3,
@@ -65,10 +92,14 @@ export const McqStudyViewer: React.FC<McqStudyViewerProps> = ({
   isDarkActive = false,
   onToggleTheme,
 }) => {
+  const storageKey = getQuizStorageKey(topic);
   const [searchQuery, setSearchQuery] = useState('');
   const [focusFilter, setFocusFilter] = useState<FocusFilter>('all');
   const [revealAll, setRevealAll] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
+  const [hardMap, setHardMap] = useState<Record<string, boolean>>(() =>
+    readHardMap(storageKey)
+  );
   const [page, setPage] = useState(1);
   const [swipeState, setSwipeState] = useState<{
     edge: 'left' | 'right';
@@ -160,12 +191,36 @@ export const McqStudyViewer: React.FC<McqStudyViewerProps> = ({
     [topic]
   );
 
+  const hardCount = useMemo(
+    () => topicItems.filter((item) => Boolean(hardMap[String(item.number - 1)])).length,
+    [hardMap, topicItems]
+  );
+
+  const toggleHard = useCallback(
+    (itemNumber: number) => {
+      const idxKey = String(itemNumber - 1);
+      setHardMap((prev) => {
+        const next = { ...prev };
+        if (next[idxKey]) {
+          delete next[idxKey];
+        } else {
+          next[idxKey] = true;
+        }
+        writeHardMap(storageKey, next);
+        return next;
+      });
+    },
+    [storageKey]
+  );
+
   const filteredQuestions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return topicItems.filter((item) => {
       if (focusFilter !== 'all') {
         if (focusFilter === 'repeated') {
           if (!item.repeatCount || item.repeatCount < 2) return false;
+        } else if (focusFilter === 'hard') {
+          if (!hardMap[String(item.number - 1)]) return false;
         } else if (item.importance !== focusFilter) {
           return false;
         }
@@ -179,7 +234,7 @@ export const McqStudyViewer: React.FC<McqStudyViewerProps> = ({
         (item.explanation && item.explanation.toLowerCase().includes(q))
       );
     });
-  }, [focusFilter, searchQuery, topicItems]);
+  }, [focusFilter, hardMap, searchQuery, topicItems]);
 
   const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -192,7 +247,11 @@ export const McqStudyViewer: React.FC<McqStudyViewerProps> = ({
     setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const isBangla = topic === 'sandhi' || topic === 'math-exponent';
+  const isBangla =
+    topic === 'sandhi' ||
+    topic === 'math-exponent' ||
+    topic === 'mental-coding' ||
+    topic === 'mental-blood';
 
   return (
     <div
@@ -322,6 +381,7 @@ export const McqStudyViewer: React.FC<McqStudyViewerProps> = ({
                     { id: 2, label: 'গুরুত্ব ২' },
                     { id: 1, label: 'গুরুত্ব ১' },
                     { id: 'repeated', label: 'সর্বাধিক কমন' },
+                    { id: 'hard', label: `কঠিন (${hardCount})` },
                   ] as const)
                 : ([
                     { id: 'all', label: 'All Questions' },
@@ -329,6 +389,7 @@ export const McqStudyViewer: React.FC<McqStudyViewerProps> = ({
                     { id: 2, label: 'Importance 2' },
                     { id: 1, label: 'Importance 1' },
                     { id: 'repeated', label: 'Most Repeated' },
+                    { id: 'hard', label: `Hard (${hardCount})` },
                   ] as const)
             ).map((f) => {
               const active = focusFilter === f.id;
@@ -407,28 +468,56 @@ export const McqStudyViewer: React.FC<McqStudyViewerProps> = ({
                         )}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => toggleRevealOne(item.id)}
-                        disabled={revealAll}
-                        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
-                          isRevealed
-                            ? 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
-                            : 'bg-[#0099FF]/10 text-[#0077CC] hover:bg-[#0099FF]/18 dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] dark:hover:bg-[#38BDF8]/25'
-                        } disabled:opacity-60`}
-                      >
-                        {isRevealed ? (
-                          <>
-                            <EyeOff className="h-3.5 w-3.5 shrink-0" />
-                            <span>{isBangla ? 'সমাধান লুকান' : 'Hide Solution'}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Eye className="h-3.5 w-3.5 shrink-0" />
-                            <span>{isBangla ? 'উত্তর ও সমাধান · Reveal' : 'Reveal Solution'}</span>
-                          </>
-                        )}
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleHard(item.number)}
+                          aria-pressed={Boolean(hardMap[String(item.number - 1)])}
+                          className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                            hardMap[String(item.number - 1)]
+                              ? 'border-amber-500/40 bg-amber-500/12 text-amber-700 dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-300'
+                              : 'border-slate-200/80 bg-[#f5f6fa] text-slate-600 hover:border-amber-500/40 hover:text-amber-700 dark:border-[#262a34] dark:bg-[#111318] dark:text-slate-300 dark:hover:text-amber-300'
+                          }`}
+                        >
+                          <Bookmark
+                            className={`h-3.5 w-3.5 shrink-0 ${
+                              hardMap[String(item.number - 1)] ? 'fill-current' : ''
+                            }`}
+                          />
+                          <span>
+                            {hardMap[String(item.number - 1)]
+                              ? isBangla
+                                ? 'কঠিন'
+                                : 'Hard'
+                              : isBangla
+                                ? 'কঠিন চিহ্ন'
+                                : 'Mark Hard'}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => toggleRevealOne(item.id)}
+                          disabled={revealAll}
+                          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                            isRevealed
+                              ? 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                              : 'bg-[#0099FF]/10 text-[#0077CC] hover:bg-[#0099FF]/18 dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] dark:hover:bg-[#38BDF8]/25'
+                          } disabled:opacity-60`}
+                        >
+                          {isRevealed ? (
+                            <>
+                              <EyeOff className="h-3.5 w-3.5 shrink-0" />
+                              <span>{isBangla ? 'সমাধান লুকান' : 'Hide Solution'}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Eye className="h-3.5 w-3.5 shrink-0" />
+                              <span>{isBangla ? 'উত্তর ও সমাধান · Reveal' : 'Reveal Solution'}</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
 
                     {item.exams && item.exams.length > 0 && (
@@ -471,14 +560,20 @@ export const McqStudyViewer: React.FC<McqStudyViewerProps> = ({
                       })}
                     </div>
 
-                    {isRevealed && item.explanation && (
+                    {isRevealed && (item.solutionBlocks || item.explanation) && (
                       <div className="mt-3 rounded-xl border border-slate-200/80 bg-[#f5f6fa] px-4 py-3 text-xs leading-[1.8] text-slate-700 sm:text-[13px] dark:border-[#262a34] dark:bg-[#111318] dark:text-slate-200">
-                        <div className="mb-1 font-bold text-slate-900 dark:text-slate-100">
-                          {isBangla ? 'সমাধান / ব্যাখ্যা:' : 'Solution / Explanation:'}
-                        </div>
-                        <div className="whitespace-pre-line">
-                          <MathText text={item.explanation} />
-                        </div>
+                        {item.solutionBlocks ? (
+                          <BookSolutionRenderer blocks={item.solutionBlocks} />
+                        ) : (
+                          <>
+                            <div className="mb-1 font-bold text-slate-900 dark:text-slate-100">
+                              {isBangla ? 'সমাধান / ব্যাখ্যা:' : 'Solution / Explanation:'}
+                            </div>
+                            <div className="whitespace-pre-line">
+                              <MathText text={item.explanation ?? ''} />
+                            </div>
+                          </>
+                        )}
                       </div>
                     )}
                   </article>

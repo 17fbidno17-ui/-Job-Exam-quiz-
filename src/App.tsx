@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   BookOpen,
+  Brain,
   Calculator,
   ChevronLeft,
   ChevronRight,
@@ -14,6 +15,11 @@ import { BanglaPart, BanglaSection, BanglaSubView } from './components/BanglaSec
 import { DeveloperView, ThemeMode } from './components/DeveloperView';
 import { EnglishPart, EnglishSection, EnglishSubView } from './components/EnglishSection';
 import { MathPart, MathSection, MathSubView } from './components/MathSection';
+import {
+  MentalAbilitySection,
+  MentalChapterFilter,
+  MentalSubView,
+} from './components/MentalAbilitySection';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProgressView } from './components/ProgressView';
 import { tryAutoFullscreen } from './components/QuizViewer';
@@ -24,7 +30,7 @@ import {
   readQuizStats,
 } from './data/quizzes';
 
-type AppTab = 'english' | 'bangla' | 'math' | 'progress' | 'developer';
+type AppTab = 'english' | 'bangla' | 'math' | 'mental' | 'progress' | 'developer';
 
 const THEME_STORAGE_KEY = 'eng2nd_theme_mode';
 
@@ -35,6 +41,8 @@ function computeAllStats(): Record<QuizId, QuizProgressStats> {
     sandhi: readQuizStats(ALL_QUIZ_MODULES[2]),
     'math-exponent': readQuizStats(ALL_QUIZ_MODULES[3]),
     'bank-math-exponent': readQuizStats(ALL_QUIZ_MODULES[4]),
+    'mental-coding': readQuizStats(ALL_QUIZ_MODULES[5]),
+    'mental-blood': readQuizStats(ALL_QUIZ_MODULES[6]),
   };
 }
 
@@ -46,6 +54,9 @@ export default function App() {
   const [banglaSubView, setBanglaSubView] = useState<BanglaSubView>('overview');
   const [mathPart, setMathPart] = useState<MathPart>('math');
   const [mathSubView, setMathSubView] = useState<MathSubView>('overview');
+  const [mentalChapterFilter, setMentalChapterFilter] =
+    useState<MentalChapterFilter>('all');
+  const [mentalSubView, setMentalSubView] = useState<MentalSubView>('overview');
 
   const [statsByQuiz, setStatsByQuiz] = useState<Record<QuizId, QuizProgressStats>>(() =>
     computeAllStats()
@@ -127,6 +138,19 @@ export default function App() {
     [mathSubView]
   );
 
+  const openMentalSubView = useCallback(
+    (next: MentalSubView) => {
+      if (next !== 'overview') {
+        tryAutoFullscreen();
+        if (mentalSubView === 'overview') {
+          window.history.pushState({ mentalSub: next }, '');
+        }
+      }
+      setMentalSubView(next);
+    },
+    [mentalSubView]
+  );
+
   useEffect(() => {
     const onFirstTap = () => {
       tryAutoFullscreen();
@@ -144,13 +168,15 @@ export default function App() {
         setBanglaSubView('overview');
       } else if (mathSubView !== 'overview') {
         setMathSubView('overview');
+      } else if (mentalSubView !== 'overview') {
+        setMentalSubView('overview');
       } else if (activeTab !== 'english') {
         setActiveTab('english');
       }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [activeTab, banglaSubView, englishSubView, mathSubView, syncStats]);
+  }, [activeTab, banglaSubView, englishSubView, mathSubView, mentalSubView, syncStats]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -193,17 +219,16 @@ export default function App() {
     (acc, m) => acc + m.totalQuestions,
     0
   );
-  const totalAnswered =
-    statsByQuiz.preposition.answered +
-    statsByQuiz.sentence.answered +
-    statsByQuiz.sandhi.answered +
-    statsByQuiz['math-exponent'].answered +
-    statsByQuiz['bank-math-exponent'].answered;
+  const totalAnswered = ALL_QUIZ_MODULES.reduce(
+    (acc, m) => acc + statsByQuiz[m.id].answered,
+    0
+  );
 
   const isInsideFullPage =
     (activeTab === 'english' && englishSubView !== 'overview') ||
     (activeTab === 'bangla' && banglaSubView !== 'overview') ||
-    (activeTab === 'math' && mathSubView !== 'overview');
+    (activeTab === 'math' && mathSubView !== 'overview') ||
+    (activeTab === 'mental' && mentalSubView !== 'overview');
   const canSwipeBackOuter = !isInsideFullPage && activeTab !== 'english';
 
   const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -266,11 +291,12 @@ export default function App() {
   };
 
   const navTabs = [
-    { id: 'english', label: 'English', icon: BookOpen },
-    { id: 'bangla', label: 'Bangla', icon: Languages },
-    { id: 'math', label: 'Math', icon: Calculator },
-    { id: 'progress', label: 'Progress', icon: BarChart3 },
-    { id: 'developer', label: 'Developer', icon: User },
+    { id: 'english', label: 'English', mobileLabel: 'English', icon: BookOpen },
+    { id: 'bangla', label: 'Bangla', mobileLabel: 'Bangla', icon: Languages },
+    { id: 'math', label: 'Math', mobileLabel: 'Math', icon: Calculator },
+    { id: 'mental', label: 'Mental Ability', mobileLabel: 'Mental', icon: Brain },
+    { id: 'progress', label: 'Progress', mobileLabel: 'Progress', icon: BarChart3 },
+    { id: 'developer', label: 'Developer', mobileLabel: 'Dev', icon: User },
   ] as const;
 
   return (
@@ -294,6 +320,7 @@ export default function App() {
                 setEnglishSubView('overview');
                 setBanglaSubView('overview');
                 setMathSubView('overview');
+                setMentalSubView('overview');
               }}
               className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
             >
@@ -381,6 +408,17 @@ export default function App() {
             isDarkActive={isDarkActive}
             onToggleTheme={() => setThemeMode(isDarkActive ? 'light' : 'dark')}
           />
+        ) : activeTab === 'mental' ? (
+          <MentalAbilitySection
+            chapterFilter={mentalChapterFilter}
+            onChangeChapterFilter={setMentalChapterFilter}
+            subView={mentalSubView}
+            onChangeSubView={openMentalSubView}
+            statsByQuiz={statsByQuiz}
+            onSyncStats={syncStats}
+            isDarkActive={isDarkActive}
+            onToggleTheme={() => setThemeMode(isDarkActive ? 'light' : 'dark')}
+          />
         ) : activeTab === 'progress' ? (
           <ProgressView
             statsByQuiz={statsByQuiz}
@@ -398,6 +436,14 @@ export default function App() {
                 setActiveTab('math');
                 setMathPart('bank-math');
                 openMathSubView('bank-quiz');
+              } else if (id === 'mental-coding') {
+                setActiveTab('mental');
+                setMentalChapterFilter('all');
+                openMentalSubView('coding-quiz');
+              } else if (id === 'mental-blood') {
+                setActiveTab('mental');
+                setMentalChapterFilter('all');
+                openMentalSubView('blood-quiz');
               } else {
                 setActiveTab('english');
                 setEnglishPart('grammar');
@@ -443,7 +489,7 @@ export default function App() {
           aria-label="Mobile navigation"
           className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200/80 bg-white/95 backdrop-blur-md pb-safe dark:border-[#262a34] dark:bg-[#1b1e24]/95 md:hidden"
         >
-          <div className="grid h-16 grid-cols-5 items-center">
+          <div className="grid h-16 grid-cols-6 items-center">
             {navTabs.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -455,14 +501,14 @@ export default function App() {
                     syncStats();
                     openTab(tab.id);
                   }}
-                  className={`flex min-h-[44px] flex-col items-center justify-center gap-1 px-0.5 text-[10.5px] font-medium tracking-tight transition-colors ${
+                  className={`flex min-h-[44px] flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-medium tracking-tight transition-colors ${
                     active
                       ? 'text-[#0099FF] dark:text-[#38BDF8]'
                       : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                   }`}
                 >
-                  <Icon className="h-5 w-5 shrink-0" strokeWidth={active ? 2.25 : 1.75} />
-                  <span className="truncate max-w-full">{tab.label}</span>
+                  <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={active ? 2.25 : 1.75} />
+                  <span className="truncate max-w-full">{tab.mobileLabel}</span>
                 </button>
               );
             })}

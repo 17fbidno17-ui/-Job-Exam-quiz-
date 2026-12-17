@@ -1,4 +1,5 @@
 import { BANK_MATH_EXPONENT_MCQS, MATH_EXPONENT_MCQS } from './mathMcqs';
+import { BLOOD_RELATION_MCQS, CODING_DECODING_MCQS } from './mentalAbilityMcqs';
 
 export type McqLanguage = 'english' | 'bangla';
 export type McqTopic =
@@ -6,7 +7,27 @@ export type McqTopic =
   | 'sentence'
   | 'sandhi'
   | 'math-exponent'
-  | 'bank-math-exponent';
+  | 'bank-math-exponent'
+  | 'mental-coding'
+  | 'mental-blood';
+
+export interface SolutionTableCell {
+  text: string;
+  bold?: boolean;
+  muted?: boolean;
+  align?: 'left' | 'center' | 'right';
+  colSpan?: number;
+  rowSpan?: number;
+}
+
+export type SolutionBlock =
+  | { type: 'heading'; text: string }
+  | { type: 'text'; text: string }
+  | { type: 'bullets'; items: string[] }
+  | { type: 'table'; rows: SolutionTableCell[][] }
+  | { type: 'note'; title?: string; text: string }
+  | { type: 'pre'; text: string }
+  | { type: 'diagram'; id: string };
 
 export interface StudyMcqItem {
   id: string;
@@ -20,6 +41,7 @@ export interface StudyMcqItem {
   repeatCount?: number;
   importance?: 1 | 2 | 3;
   explanation?: string;
+  solutionBlocks?: SolutionBlock[];
 }
 
 export const MCQ_STUDY_BANK: StudyMcqItem[] = [
@@ -10325,4 +10347,6 @@ export const MCQ_STUDY_BANK: StudyMcqItem[] = [
   },
   ...MATH_EXPONENT_MCQS,
   ...BANK_MATH_EXPONENT_MCQS,
+  ...CODING_DECODING_MCQS,
+  ...BLOOD_RELATION_MCQS,
 ];

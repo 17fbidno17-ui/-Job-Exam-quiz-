@@ -1,12 +1,15 @@
 import { BANK_MATH_EXPONENT_MCQS, MATH_EXPONENT_MCQS } from './mathMcqs';
+import { BLOOD_RELATION_MCQS, CODING_DECODING_MCQS } from './mentalAbilityMcqs';
 
-export type SubjectId = 'english' | 'bangla' | 'math';
+export type SubjectId = 'english' | 'bangla' | 'math' | 'mental-ability';
 export type QuizId =
   | 'preposition'
   | 'sentence'
   | 'sandhi'
   | 'math-exponent'
-  | 'bank-math-exponent';
+  | 'bank-math-exponent'
+  | 'mental-coding'
+  | 'mental-blood';
 
 export interface QuizSessionRecord {
   date: string;
@@ -18,7 +21,7 @@ export interface QuizSessionRecord {
 export interface QuizModuleMeta {
   id: QuizId;
   subject: SubjectId;
-  subSection: 'grammar' | 'bekoron' | 'math' | 'bank-math';
+  subSection: 'grammar' | 'bekoron' | 'math' | 'bank-math' | 'coding' | 'blood-relation';
   kicker: string;
   title: string;
   shortTitle: string;
@@ -36,6 +39,7 @@ export interface QuizProgressStats {
   correct: number;
   wrong: number;
   remaining: number;
+  hardCount: number;
   accuracy: number;
   completion: number;
   hasActiveBatch: boolean;
@@ -158,12 +162,50 @@ export const BANK_MATH_MODULES: QuizModuleMeta[] = [
   },
 ];
 
+export const MENTAL_ABILITY_MODULES: QuizModuleMeta[] = [
+  {
+    id: 'mental-coding',
+    subject: 'mental-ability',
+    subSection: 'coding',
+    kicker: 'Mental Ability · Chapter 01',
+    title: 'Coding & Decoding',
+    shortTitle: 'Coding & Decoding',
+    subtitle:
+      "Khairul's Mental Ability থেকে Coding & Decoding-এর সব ধাঁধা, বর্ণক্রম, লেটার-টু-নাম্বার, বাংলা বর্ণমালা ও Easy Part অনুশীলনসহ মোট ৮৯টি MCQ ও কুইজ।",
+    source: "Khairul's Mental Ability",
+    htmlPath: '',
+    storageKey: 'mentalCodingQuiz_v1',
+    totalQuestions: CODING_DECODING_MCQS.length,
+    answerKey: CODING_DECODING_MCQS.map((q) => q.correctIndex),
+  },
+  {
+    id: 'mental-blood',
+    subject: 'mental-ability',
+    subSection: 'blood-relation',
+    kicker: 'Mental Ability · Chapter 02',
+    title: 'Blood Relation (রক্তের সম্পর্ক)',
+    shortTitle: 'Blood Relation',
+    subtitle:
+      "Khairul's Mental Ability থেকে প্রজন্ম ও পারিবারিক সম্পর্ক নির্ণয়, একদিক ও দুই দিক থেকে সম্পর্ক এবং পরিবারের সদস্য সংখ্যা গণনাসহ মোট ৩৯টি MCQ ও কুইজ।",
+    source: "Khairul's Mental Ability",
+    htmlPath: '',
+    storageKey: 'mentalBloodQuiz_v1',
+    totalQuestions: BLOOD_RELATION_MCQS.length,
+    answerKey: BLOOD_RELATION_MCQS.map((q) => q.correctIndex),
+  },
+];
+
 export const ALL_QUIZ_MODULES: QuizModuleMeta[] = [
   ...ENGLISH_GRAMMAR_MODULES,
   ...BANGLA_BEKORON_MODULES,
   ...MATH_MODULES,
   ...BANK_MATH_MODULES,
+  ...MENTAL_ABILITY_MODULES,
 ];
+
+export function getQuizStorageKey(id: QuizId): string {
+  return ALL_QUIZ_MODULES.find((m) => m.id === id)?.storageKey ?? '';
+}
 
 export function readQuizStats(meta: QuizModuleMeta): QuizProgressStats {
   const empty: QuizProgressStats = {
@@ -171,6 +213,7 @@ export function readQuizStats(meta: QuizModuleMeta): QuizProgressStats {
     correct: 0,
     wrong: 0,
     remaining: meta.totalQuestions,
+    hardCount: 0,
     accuracy: 0,
     completion: 0,
     hasActiveBatch: false,
@@ -186,13 +229,16 @@ export function readQuizStats(meta: QuizModuleMeta): QuizProgressStats {
     if (!raw) return empty;
     const parsed = JSON.parse(raw) as {
       answers?: Record<string, number>;
+      hard?: Record<string, boolean>;
       batch?: { ids?: number[]; pos?: number } | null;
       history?: QuizSessionRecord[];
     };
 
     const answers = parsed.answers ?? {};
+    const hard = parsed.hard ?? {};
     let answered = 0;
     let correct = 0;
+    let hardCount = 0;
 
     for (let i = 0; i < meta.answerKey.length; i++) {
       const chosen = answers[String(i)];
@@ -201,6 +247,9 @@ export function readQuizStats(meta: QuizModuleMeta): QuizProgressStats {
         if (chosen === meta.answerKey[i]) {
           correct++;
         }
+      }
+      if (hard[String(i)]) {
+        hardCount++;
       }
     }
 
@@ -220,6 +269,7 @@ export function readQuizStats(meta: QuizModuleMeta): QuizProgressStats {
       correct,
       wrong,
       remaining,
+      hardCount,
       accuracy,
       completion,
       hasActiveBatch,

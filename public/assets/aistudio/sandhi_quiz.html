@@ -30,6 +30,10 @@
   .flag.imp2 { color:var(--imp2); border-color:rgba(0,153,255,.35); }
   .flag.imp1 { color:var(--imp1); }
   .flag.rep { color:var(--ok); border-color:rgba(30,158,90,.35); }
+  .hard-btn { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:6px; font-size:.76rem; font-weight:700; border:1px solid var(--line); background:var(--bg); color:var(--muted); cursor:pointer; min-height:28px; transition:all .15s; }
+  .hard-btn:hover { border-color:var(--imp3); color:var(--imp3); }
+  .hard-btn.active { border-color:var(--imp3); background:rgba(217,119,6,.15); color:var(--imp3); }
+  .btn.hard-ready { border:1px solid rgba(217,119,6,.4); background:rgba(217,119,6,.1); color:var(--imp3); }
   .exams-line { margin-top:8px; padding:7px 10px; border-radius:8px; background:var(--bg); font-size:.8rem; color:var(--muted); line-height:1.4; }
   .exams-line b { color:var(--text); }
   .qtext { font-size:1.12rem; line-height:1.55; margin:12px 0 14px; font-weight:600; }
@@ -125,6 +129,10 @@
     <div class="section row">
       <button class="btn secondary" id="imp3Btn">গুরুত্ব ৩ অনুশীলন</button>
       <button class="btn secondary" id="repBtn">সর্বাধিক কমন প্রশ্ন</button>
+    </div>
+
+    <div class="section row">
+      <button class="btn secondary" id="hardBtn">কঠিন প্রশ্ন অনুশীলন (0)</button>
     </div>
 
     <label><input type="checkbox" id="shuffleOpt"> Shuffle answer options</label>
@@ -410,8 +418,8 @@ const $ = id => document.getElementById(id);
 function load(){
   try {
     const d = JSON.parse(localStorage.getItem(KEY)) || {};
-    return { answers: d.answers || {}, batch: d.batch || null, history: d.history || [], shuffle: !!d.shuffle, shuffleQ: !!d.shuffleQ };
-  } catch(e) { return { answers:{}, batch:null, history:[], shuffle:false, shuffleQ:false }; }
+    return { answers: d.answers || {}, hard: (d.hard && typeof d.hard === 'object') ? d.hard : {}, batch: d.batch || null, history: d.history || [], shuffle: !!d.shuffle, shuffleQ: !!d.shuffleQ };
+  } catch(e) { return { answers:{}, hard:{}, batch:null, history:[], shuffle:false, shuffleQ:false }; }
 }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e) {} }
 
@@ -419,8 +427,16 @@ function isCorrect(i){ return st.answers[i] !== undefined && st.answers[i] === Q
 function allIdx(){ return QUESTIONS.map((_,i)=>i); }
 function remaining(){ return allIdx().filter(i => st.answers[i] === undefined); }
 function wrongIdx(){ return allIdx().filter(i => st.answers[i] !== undefined && !isCorrect(i)); }
+function hardIdx(){ return allIdx().filter(i => !!(st.hard && st.hard[i])); }
 function imp3Idx(){ return allIdx().filter(i => QUESTIONS[i][5] === 3); }
 function repIdx(){ return allIdx().filter(i => QUESTIONS[i][4] >= 2); }
+function isHard(i){ return !!(st.hard && st.hard[i]); }
+function toggleHard(i){
+  if (!st.hard) st.hard = {};
+  if (st.hard[i]) delete st.hard[i];
+  else st.hard[i] = true;
+  save();
+}
 
 function showMsg(p, scoreLabel){
   $("mScore").textContent = scoreLabel || (p + "% success");
@@ -454,6 +470,10 @@ function home(){
   $("allBtn").disabled = remaining().length === 0;
   $("imp3Btn").textContent = `গুরুত্ব ৩ (${imp3Idx().length})`;
   $("repBtn").textContent = `সর্বাধিক কমন (${repIdx().length})`;
+  const hc = hardIdx().length;
+  $("hardBtn").textContent = `কঠিন প্রশ্ন অনুশীলন (${hc})`;
+  $("hardBtn").disabled = hc === 0;
+  $("hardBtn").classList.toggle("hard-ready", hc > 0);
   $("shuffleOpt").checked = st.shuffle;
   $("shuffleQ").checked = st.shuffleQ;
   const h = st.history.slice(-5).reverse();
@@ -497,6 +517,17 @@ function runBatch(){
     fRep.textContent = `সর্বাধিক কমন (${rep}×)`;
     flags.appendChild(fRep);
   }
+  const hBtn = document.createElement("button");
+  hBtn.type = "button";
+  const renderHardBtn = () => {
+    const marked = isHard(i);
+    hBtn.className = "hard-btn" + (marked ? " active" : "");
+    hBtn.textContent = marked ? "★ কঠিন চিহ্নিত" : "☆ কঠিন হিসেবে রাখুন";
+    hBtn.setAttribute("aria-pressed", String(marked));
+  };
+  renderHardBtn();
+  hBtn.onclick = () => { toggleHard(i); renderHardBtn(); };
+  flags.appendChild(hBtn);
 
   $("qexams").innerHTML = "<b>পরীক্ষা:</b> " + (exams && exams.length ? exams.join(" · ") : "সংগৃহীত");
   $("bar").style.width = (b.pos/b.ids.length*100) + "%";
@@ -579,8 +610,26 @@ function finish(){
 
       const meta = document.createElement("div");
       meta.style.marginTop = "4px";
+      meta.style.display = "flex";
+      meta.style.flexWrap = "wrap";
+      meta.style.alignItems = "center";
+      meta.style.justifyContent = "space-between";
+      meta.style.gap = "8px";
       meta.className = "muted";
-      meta.textContent = `${impLabel(imp)}${rep >= 2 ? ` · সর্বাধিক কমন (${rep}×)` : ""} · পরীক্ষা: ${exams.join(" · ")}`;
+      const metaText = document.createElement("span");
+      metaText.textContent = `${impLabel(imp)}${rep >= 2 ? ` · সর্বাধিক কমন (${rep}×)` : ""} · পরীক্ষা: ${exams.join(" · ")}`;
+      meta.appendChild(metaText);
+      const rHardBtn = document.createElement("button");
+      rHardBtn.type = "button";
+      const syncReviewHard = () => {
+        const marked = isHard(r.i);
+        rHardBtn.className = "hard-btn" + (marked ? " active" : "");
+        rHardBtn.textContent = marked ? "★ কঠিন চিহ্নিত" : "☆ কঠিন চিহ্নিত করুন";
+        rHardBtn.setAttribute("aria-pressed", String(marked));
+      };
+      syncReviewHard();
+      rHardBtn.onclick = () => { toggleHard(r.i); syncReviewHard(); };
+      meta.appendChild(rHardBtn);
       d.appendChild(meta);
 
       const y = document.createElement("div");
@@ -615,6 +664,7 @@ $("allBtn").onclick = () => startBatch(orderIds(remaining()), "All remaining", f
 $("wrongBtn").onclick = () => startBatch(orderIds(wrongIdx()), "Wrong answers", false);
 $("imp3Btn").onclick = () => startBatch(orderIds(imp3Idx()), "গুরুত্ব ৩", false);
 $("repBtn").onclick = () => startBatch(orderIds(repIdx()), "সর্বাধিক কমন", false);
+$("hardBtn").onclick = () => startBatch(orderIds(hardIdx()), "কঠিন প্রশ্ন", false);
 $("contBtn").onclick = () => {
   if (st.batch) return runBatch();
   const n = Math.max(1, parseInt($("batchN").value, 10) || 25);
@@ -636,7 +686,7 @@ $("resetBtn").onclick = () => {
   }
   clearTimeout(resetTimer);
   resetArmed = false;
-  st = { answers:{}, batch:null, history:[], shuffle: st.shuffle, shuffleQ: st.shuffleQ };
+  st = { answers:{}, hard:{}, batch:null, history:[], shuffle: st.shuffle, shuffleQ: st.shuffleQ };
   try { localStorage.removeItem(KEY); } catch(e) {}
   save();
   btn.textContent = "Reset everything";

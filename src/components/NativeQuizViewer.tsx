@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Bookmark,
   ChevronLeft,
   ChevronRight,
   Moon,
@@ -9,6 +10,7 @@ import {
 } from 'lucide-react';
 import { MCQ_STUDY_BANK, McqTopic, StudyMcqItem } from '../data/mcqBank';
 import { QuizModuleMeta, QuizSessionRecord } from '../data/quizzes';
+import { BookSolutionRenderer } from './BookSolutionRenderer';
 import { MathText } from './MathText';
 import { tryAutoFullscreen } from './QuizViewer';
 
@@ -31,6 +33,7 @@ interface StoredBatch {
 
 interface StoredQuizState {
   answers: Record<string, number>;
+  hard: Record<string, boolean>;
   batch: StoredBatch | null;
   history: QuizSessionRecord[];
   shuffle: boolean;
@@ -39,23 +42,24 @@ interface StoredQuizState {
 
 function readStoredState(storageKey: string): StoredQuizState {
   if (typeof window === 'undefined') {
-    return { answers: {}, batch: null, history: [], shuffle: false, shuffleQ: false };
+    return { answers: {}, hard: {}, batch: null, history: [], shuffle: false, shuffleQ: false };
   }
   try {
     const raw = window.localStorage.getItem(storageKey);
     if (!raw) {
-      return { answers: {}, batch: null, history: [], shuffle: false, shuffleQ: false };
+      return { answers: {}, hard: {}, batch: null, history: [], shuffle: false, shuffleQ: false };
     }
     const d = JSON.parse(raw) as Partial<StoredQuizState>;
     return {
       answers: d.answers ?? {},
+      hard: d.hard && typeof d.hard === 'object' ? d.hard : {},
       batch: d.batch ?? null,
       history: Array.isArray(d.history) ? d.history : [],
       shuffle: Boolean(d.shuffle),
       shuffleQ: Boolean(d.shuffleQ),
     };
   } catch {
-    return { answers: {}, batch: null, history: [], shuffle: false, shuffleQ: false };
+    return { answers: {}, hard: {}, batch: null, history: [], shuffle: false, shuffleQ: false };
   }
 }
 
@@ -88,8 +92,20 @@ function impLabel(lvl: 1 | 2 | 3, isBengali: boolean): string {
   return 'Importance 1 (★☆☆)';
 }
 
-function msgFor(pct: number, isBengali: boolean): string {
-  if (isBengali) {
+function msgFor(pct: number, topic: McqTopic): string {
+  if (topic === 'mental-coding') {
+    if (pct >= 90) return 'অসাধারণ প্রস্তুতি! Coding & Decoding অধ্যায়ে তোমার দখল দারুণ।';
+    if (pct >= 75) return 'খুব ভালো হয়েছে! ভুল প্রশ্নের ব্যাখ্যাগুলো দেখে নিলে আরও নিখুঁত হবে।';
+    if (pct >= 50) return 'ভালো চেষ্টা! MCQ Study থেকে বর্ণক্রম ও কোডিং নিয়মগুলো একবার ঝালিয়ে নাও।';
+    return 'আরও অনুশীলন প্রয়োজন—MCQ Study অংশ থেকে সমাধানগুলো পড়ে আবার চেষ্টা করো।';
+  }
+  if (topic === 'mental-blood') {
+    if (pct >= 90) return 'চমৎকার প্রস্তুতি! Blood Relation (রক্তের সম্পর্ক) অধ্যায়ে তোমার দক্ষতা দারুণ।';
+    if (pct >= 75) return 'খুব ভালো হয়েছে! প্রজন্ম ও পারিবারিক সম্পর্কের ব্যাখ্যাগুলো একবার দেখে নাও।';
+    if (pct >= 50) return 'ভালো চেষ্টা! ভুল হওয়া প্রশ্নগুলোর ধাপ আরেকবার MCQ Study থেকে দেখে নাও।';
+    return 'আরও অনুশীলন প্রয়োজন—MCQ Study অংশ থেকে সম্পর্কের ধাপগুলো পড়ে আবার চেষ্টা করো।';
+  }
+  if (topic === 'math-exponent') {
     if (pct >= 90) return 'অসাধারণ প্রস্তুতি! সূচক অধ্যায়ে তোমার দখল দারুণ।';
     if (pct >= 75) return 'খুব ভালো হয়েছে! ভুলগুলোর সমাধান একবার দেখে নিলেই একদম পাকা হবে।';
     if (pct >= 50) return 'ভালো চেষ্টা! সূত্রগুলো আরেকবার লেকচার অংশ থেকে দেখে নাও।';
@@ -109,7 +125,9 @@ export const NativeQuizViewer: React.FC<NativeQuizViewerProps> = ({
   isDarkActive = false,
   onToggleTheme,
 }) => {
-  const isBengali = topic === 'math-exponent';
+  const isBengali =
+    topic === 'math-exponent' || topic === 'mental-coding' || topic === 'mental-blood';
+  const isMentalAbility = topic === 'mental-coding' || topic === 'mental-blood';
   const questions: StudyMcqItem[] = useMemo(
     () => MCQ_STUDY_BANK.filter((item) => item.topic === topic),
     [topic]
@@ -234,6 +252,7 @@ export const NativeQuizViewer: React.FC<NativeQuizViewerProps> = ({
     let correct = 0;
     const remaining: number[] = [];
     const wrong: number[] = [];
+    const hard: number[] = [];
     const imp3: number[] = [];
     const rep: number[] = [];
 
@@ -241,6 +260,7 @@ export const NativeQuizViewer: React.FC<NativeQuizViewerProps> = ({
       const q = questions[i];
       if ((q.importance ?? 2) === 3) imp3.push(i);
       if ((q.repeatCount ?? 1) >= 2) rep.push(i);
+      if (quizState.hard[String(i)]) hard.push(i);
       const chosen = quizState.answers[String(i)];
       if (typeof chosen === 'number') {
         answered++;
@@ -262,10 +282,28 @@ export const NativeQuizViewer: React.FC<NativeQuizViewerProps> = ({
       accuracy,
       remaining,
       wrong,
+      hard,
       imp3,
       rep,
     };
-  }, [questions, quizState.answers]);
+  }, [questions, quizState.answers, quizState.hard]);
+
+  const toggleHard = useCallback(
+    (qIndex: number) => {
+      const key = String(qIndex);
+      const nextHard = { ...quizState.hard };
+      if (nextHard[key]) {
+        delete nextHard[key];
+      } else {
+        nextHard[key] = true;
+      }
+      persistState({
+        ...quizState,
+        hard: nextHard,
+      });
+    },
+    [persistState, quizState]
+  );
 
   const startBatch = (ids: number[], label: string) => {
     if (ids.length === 0) return;
@@ -384,6 +422,7 @@ export const NativeQuizViewer: React.FC<NativeQuizViewerProps> = ({
     setCompletedBatch(null);
     persistState({
       answers: {},
+      hard: {},
       batch: null,
       history: [],
       shuffle: quizState.shuffle,
@@ -499,6 +538,31 @@ export const NativeQuizViewer: React.FC<NativeQuizViewerProps> = ({
                         : `Most Repeated (${activeQuestion.repeatCount}×)`}
                     </span>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => toggleHard(activeQuestionIndex)}
+                    aria-pressed={Boolean(quizState.hard[String(activeQuestionIndex)])}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.76rem] font-bold transition-colors ${
+                      quizState.hard[String(activeQuestionIndex)]
+                        ? 'border-[#d97706] bg-[#d97706]/15 text-[#b45309] dark:border-[#fbbf24] dark:bg-[#fbbf24]/15 dark:text-[#fbbf24]'
+                        : 'border-slate-300/70 bg-[#f5f6fa] text-[#6b7385] hover:border-[#d97706] hover:text-[#d97706] dark:border-slate-600/50 dark:bg-[#111318] dark:text-[#9aa3b8] dark:hover:border-[#fbbf24] dark:hover:text-[#fbbf24]'
+                    }`}
+                  >
+                    <Bookmark
+                      className={`h-3.5 w-3.5 ${
+                        quizState.hard[String(activeQuestionIndex)] ? 'fill-current' : ''
+                      }`}
+                    />
+                    <span>
+                      {quizState.hard[String(activeQuestionIndex)]
+                        ? isBengali
+                          ? 'কঠিন চিহ্নিত'
+                          : 'Marked Hard'
+                        : isBengali
+                          ? 'কঠিন হিসেবে রাখুন'
+                          : 'Mark Hard'}
+                    </span>
+                  </button>
                 </div>
               </div>
 
@@ -600,7 +664,7 @@ export const NativeQuizViewer: React.FC<NativeQuizViewerProps> = ({
                     </div>
                     {total > 0 && (
                       <p className="my-3 text-center text-[1.05rem] font-semibold text-[#0099FF] dark:text-[#38BDF8]">
-                        {msgFor(pct, isBengali)}
+                        {msgFor(pct, topic)}
                       </p>
                     )}
 
@@ -623,16 +687,43 @@ export const NativeQuizViewer: React.FC<NativeQuizViewerProps> = ({
                                 {r.i + 1}. <MathText text={q.question} />
                               </div>
 
-                              <div className="mt-1 text-[0.86rem] text-[#6b7385] dark:text-[#9aa3b8]">
-                                {impLabel(imp, isBengali)}
-                                {rep >= 2
-                                  ? isBengali
-                                    ? ` · সর্বাধিক কমন (${rep}×)`
-                                    : ` · Most Repeated (${rep}×)`
-                                  : ''}
-                                {q.exams && q.exams.length > 0
-                                  ? ` · ${isBengali ? 'পরীক্ষা:' : 'Exams:'} ${q.exams.join(' · ')}`
-                                  : ''}
+                              <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[0.86rem] text-[#6b7385] dark:text-[#9aa3b8]">
+                                <span>
+                                  {impLabel(imp, isBengali)}
+                                  {rep >= 2
+                                    ? isBengali
+                                      ? ` · সর্বাধিক কমন (${rep}×)`
+                                      : ` · Most Repeated (${rep}×)`
+                                    : ''}
+                                  {q.exams && q.exams.length > 0
+                                    ? ` · ${isBengali ? 'পরীক্ষা:' : 'Exams:'} ${q.exams.join(' · ')}`
+                                    : ''}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleHard(r.i)}
+                                  aria-pressed={Boolean(quizState.hard[String(r.i)])}
+                                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.76rem] font-bold transition-colors ${
+                                    quizState.hard[String(r.i)]
+                                      ? 'border-[#d97706] bg-[#d97706]/15 text-[#b45309] dark:border-[#fbbf24] dark:bg-[#fbbf24]/15 dark:text-[#fbbf24]'
+                                      : 'border-slate-300/70 bg-[#f5f6fa] text-[#6b7385] hover:border-[#d97706] hover:text-[#d97706] dark:border-slate-600/50 dark:bg-[#111318] dark:text-[#9aa3b8] dark:hover:border-[#fbbf24] dark:hover:text-[#fbbf24]'
+                                  }`}
+                                >
+                                  <Bookmark
+                                    className={`h-3 w-3 ${
+                                      quizState.hard[String(r.i)] ? 'fill-current' : ''
+                                    }`}
+                                  />
+                                  <span>
+                                    {quizState.hard[String(r.i)]
+                                      ? isBengali
+                                        ? 'কঠিন চিহ্নিত'
+                                        : 'Marked Hard'
+                                      : isBengali
+                                        ? 'কঠিন চিহ্নিত করুন'
+                                        : 'Mark Hard'}
+                                  </span>
+                                </button>
                               </div>
 
                               <div
@@ -650,12 +741,18 @@ export const NativeQuizViewer: React.FC<NativeQuizViewerProps> = ({
                                 Correct answer: <MathText text={q.options[q.correctIndex] ?? '—'} />
                               </div>
 
-                              {q.explanation && (
-                                <div className="mt-1.5 whitespace-pre-line rounded-lg bg-[#f5f6fa] px-3 py-2 text-[0.88rem] leading-relaxed text-[#6b7385] dark:bg-[#111318] dark:text-[#9aa3b8]">
-                                  <span className="font-semibold text-[#1d2433] dark:text-[#e8ebf3]">
-                                    {isBengali ? 'ব্যাখ্যা: ' : 'Solution: '}
-                                  </span>
-                                  <MathText text={q.explanation} />
+                              {(q.solutionBlocks || q.explanation) && (
+                                <div className="mt-1.5 rounded-lg bg-[#f5f6fa] px-3 py-2 text-[0.88rem] leading-relaxed text-[#6b7385] dark:bg-[#111318] dark:text-[#9aa3b8]">
+                                  {q.solutionBlocks ? (
+                                    <BookSolutionRenderer blocks={q.solutionBlocks} />
+                                  ) : (
+                                    <div className="whitespace-pre-line">
+                                      <span className="font-semibold text-[#1d2433] dark:text-[#e8ebf3]">
+                                        {isBengali ? 'ব্যাখ্যা: ' : 'Solution: '}
+                                      </span>
+                                      <MathText text={q.explanation ?? ''} />
+                                    </div>
+                                  )}
                                 </div>
                               )}
                             </div>
@@ -681,12 +778,18 @@ export const NativeQuizViewer: React.FC<NativeQuizViewerProps> = ({
             /* #home launcher card (mirrors English & Bangla Quiz home card) */
             <div className="rounded-2xl bg-white p-[18px] shadow-[0_2px_10px_rgba(0,0,0,0.06)] dark:bg-[#1b1e24]">
               <h1 className="m-0 mb-1.5 text-[1.3rem] font-bold text-[#1d2433] dark:text-[#e8ebf3]">
-                {isBengali ? 'সূচক (Exponent) মাস্টার কুইজ' : 'Bank Math: Exponent Quiz'}
+                {isMentalAbility
+                  ? `${activeModule.title} Quiz`
+                  : isBengali
+                    ? 'সূচক (Exponent) মাস্টার কুইজ'
+                    : 'Bank Math: Exponent Quiz'}
               </h1>
               <p className="m-0 text-[0.9rem] leading-[1.45] text-[#6b7385] dark:text-[#9aa3b8]">
-                {isBengali
-                  ? `Khairul's Basic Math ও BCS Preliminary Analysis-এর সব প্রশ্ন একত্রিত ও পুনরাবৃত্তিহীন (${questions.length}টি একক প্রশ্ন)। প্রতিটি প্রশ্নে কোন কোন পরীক্ষায় এসেছে, সর্বাধিক কমন সংখ্যা ও গুরুত্ব (১–৩) দেওয়া আছে।`
-                  : `Source: Eminent 7 in 1 Bank Job Solution & Khairul's Basic Math — ${questions.length} deduplicated Bank Math MCQs marked with exam sources, most repeated tags, and importance (1–3).`}
+                {isMentalAbility
+                  ? activeModule.subtitle
+                  : isBengali
+                    ? `Khairul's Basic Math ও BCS Preliminary Analysis-এর সব প্রশ্ন একত্রিত ও পুনরাবৃত্তিহীন (${questions.length}টি একক প্রশ্ন)। প্রতিটি প্রশ্নে কোন কোন পরীক্ষায় এসেছে, সর্বাধিক কমন সংখ্যা ও গুরুত্ব (১–৩) দেওয়া আছে।`
+                    : `Source: Eminent 7 in 1 Bank Job Solution & Khairul's Basic Math — ${questions.length} deduplicated Bank Math MCQs marked with exam sources, most repeated tags, and importance (1–3).`}
               </p>
 
               {/* 3 Stat Tiles */}
@@ -818,6 +921,29 @@ export const NativeQuizViewer: React.FC<NativeQuizViewerProps> = ({
                   {isBengali
                     ? `সর্বাধিক কমন (${stats.rep.length})`
                     : `Most Repeated (${stats.rep.length})`}
+                </button>
+              </div>
+
+              {/* Practice Hard Marked Questions */}
+              <div className="mt-3">
+                <button
+                  type="button"
+                  disabled={stats.hard.length === 0}
+                  onClick={() =>
+                    startBatch(stats.hard, isBengali ? 'কঠিন প্রশ্ন' : 'Hard questions')
+                  }
+                  className={`inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border px-3 py-3 text-[0.96rem] font-semibold transition-colors disabled:cursor-default disabled:opacity-40 ${
+                    stats.hard.length > 0
+                      ? 'border-[#d97706]/40 bg-[#d97706]/10 text-[#b45309] hover:bg-[#d97706]/15 dark:border-[#fbbf24]/35 dark:bg-[#fbbf24]/12 dark:text-[#fbbf24]'
+                      : 'border-transparent bg-[#f5f6fa] text-[#1d2433] dark:bg-[#111318] dark:text-[#e8ebf3]'
+                  }`}
+                >
+                  <Bookmark className="h-4 w-4 shrink-0" />
+                  <span>
+                    {isBengali
+                      ? `কঠিন প্রশ্ন অনুশীলন (${stats.hard.length})`
+                      : `Practice hard (${stats.hard.length})`}
+                  </span>
                 </button>
               </div>
 
