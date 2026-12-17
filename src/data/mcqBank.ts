@@ -1,5 +1,12 @@
+import { BANK_MATH_EXPONENT_MCQS, MATH_EXPONENT_MCQS } from './mathMcqs';
+
 export type McqLanguage = 'english' | 'bangla';
-export type McqTopic = 'preposition' | 'sentence' | 'sandhi';
+export type McqTopic =
+  | 'preposition'
+  | 'sentence'
+  | 'sandhi'
+  | 'math-exponent'
+  | 'bank-math-exponent';
 
 export interface StudyMcqItem {
   id: string;
@@ -10151,5 +10158,171 @@ export const MCQ_STUDY_BANK: StudyMcqItem[] = [
     "repeatCount": 1,
     "importance": 1,
     "explanation": "বর্গের ১ম বর্ণ ৎ + স্বর = দ্: বৃহৎ + অংশ = বৃহদংশ।"
-  }
+  },
+  {
+    "id": "sandhi-209",
+    "topic": "sandhi",
+    "language": "bangla",
+    "number": 209,
+    "question": "'অত্যাচার' শব্দের সঠিক সন্ধিবিচ্ছেদ কোনটি?",
+    "options": [
+      "অত্য + আচার",
+      "অতি + আচার",
+      "অতি + চার",
+      "অতী + আচার"
+    ],
+    "correctIndex": 1,
+    "exams": [
+      "BCS Analysis",
+      "সংগৃহীত"
+    ],
+    "repeatCount": 2,
+    "importance": 3,
+    "explanation": "য-ফলা থাকলে বিচ্ছেদে ই-কার বসে (ই + আ = য্ + আ): অতি + আচার = অত্যাচার।"
+  },
+  {
+    "id": "sandhi-210",
+    "topic": "sandhi",
+    "language": "bangla",
+    "number": 210,
+    "question": "'ভয়ঙ্কর' শব্দের সন্ধিবিচ্ছেদ কোনটি?",
+    "options": [
+      "ভয়ং + কর",
+      "ভয় + ঙ্কর",
+      "ভয়ম্ + কর",
+      "ভয়ন্ + কর"
+    ],
+    "correctIndex": 2,
+    "exams": [
+      "সংগৃহীত"
+    ],
+    "repeatCount": 1,
+    "importance": 2,
+    "explanation": "নাসিক্য ৫ম বর্ণ (ঙ) স্থানে ম্ বসে: ভয়ম্ + কর = ভয়ঙ্কর / ভয়ংকর।"
+  },
+  {
+    "id": "sandhi-211",
+    "topic": "sandhi",
+    "language": "bangla",
+    "number": 211,
+    "question": "'উন্মেষ' শব্দের সঠিক সন্ধিবিচ্ছেদ কোনটি?",
+    "options": [
+      "উৎ + মেষ",
+      "উন + মেষ",
+      "উন্ + মেষ",
+      "উদ্ + মেষ"
+    ],
+    "correctIndex": 0,
+    "exams": [
+      "BCS Analysis",
+      "সংগৃহীত"
+    ],
+    "repeatCount": 2,
+    "importance": 2,
+    "explanation": "৫,৫ → ১,৫ নিয়মে ন্ স্থানে নিজের বর্গের ১ম বর্ণ ৎ বসে: উৎ + মেষ = উন্মেষ।"
+  },
+  {
+    "id": "sandhi-212",
+    "topic": "sandhi",
+    "language": "bangla",
+    "number": 212,
+    "question": "'জগন্নাথ' শব্দের সঠিক সন্ধিবিচ্ছেদ কোনটি?",
+    "options": [
+      "জগ + নাথ",
+      "জগৎ + নাথ",
+      "জগন্ + নাথ",
+      "জগদ্ + নাথ"
+    ],
+    "correctIndex": 1,
+    "exams": [
+      "পরিবার পরিকল্পনা-২৩",
+      "Combined 6 Banks (OC) 2026 (ব্যাখ্যা)"
+    ],
+    "repeatCount": 2,
+    "importance": 3,
+    "explanation": "ন্ন থাকলে ১ম ব্যঞ্জন সরে ৎ বসে (৫,৫ → ১,৫): জগৎ + নাথ = জগন্নাথ।"
+  },
+  {
+    "id": "sandhi-213",
+    "topic": "sandhi",
+    "language": "bangla",
+    "number": 213,
+    "question": "'একচ্ছত্র' শব্দের সন্ধিবিচ্ছেদ কোনটি?",
+    "options": [
+      "একঃ + ছত্র",
+      "এক + চ্ছত্র",
+      "এক + ছত্র",
+      "একা + ছত্র"
+    ],
+    "correctIndex": 2,
+    "exams": [
+      "BCS Analysis"
+    ],
+    "repeatCount": 1,
+    "importance": 2,
+    "explanation": "স্বরের পর ছ থাকলে চ্ছ হয়: এক + ছত্র = একচ্ছত্র।"
+  },
+  {
+    "id": "sandhi-214",
+    "topic": "sandhi",
+    "language": "bangla",
+    "number": 214,
+    "question": "'সংরক্ষণ' শব্দের সঠিক সন্ধিবিচ্ছেদ কোনটি?",
+    "options": [
+      "সং + রক্ষণ",
+      "সম্ + রক্ষণ",
+      "সন্ + রক্ষণ",
+      "সঃ + রক্ষণ"
+    ],
+    "correctIndex": 1,
+    "exams": [
+      "সংগৃহীত"
+    ],
+    "repeatCount": 1,
+    "importance": 2,
+    "explanation": "শব্দের মধ্যে ং বা ঙ থাকলে তার স্থানে ম্ বসে: সম্ + রক্ষণ = সংরক্ষণ।"
+  },
+  {
+    "id": "sandhi-215",
+    "topic": "sandhi",
+    "language": "bangla",
+    "number": 215,
+    "question": "'উদ্ঘাটন' শব্দের সঠিক সন্ধিবিচ্ছেদ কোনটি?",
+    "options": [
+      "উৎ + ঘাটন",
+      "উদ্ + ঘাটন",
+      "উদ + ঘাটন",
+      "উত + ঘাটন"
+    ],
+    "correctIndex": 0,
+    "exams": [
+      "BCS Analysis",
+      "সংগৃহীত"
+    ],
+    "repeatCount": 2,
+    "importance": 2,
+    "explanation": "দ্-এর জায়গায় নিজের বর্গের ১ম বর্ণ ৎ বসে: উৎ + ঘাটন = উদ্ঘাটন।"
+  },
+  {
+    "id": "sandhi-216",
+    "topic": "sandhi",
+    "language": "bangla",
+    "number": 216,
+    "question": "'উদ্ভব' শব্দের সন্ধিবিচ্ছেদ কোনটি?",
+    "options": [
+      "উদ + ভব",
+      "উদ্ + ভব",
+      "উত + ভব",
+      "উৎ + ভব"
+    ],
+    "correctIndex": 3,
+    "exams": [
+      "সংগৃহীত"
+    ],
+    "repeatCount": 1,
+    "importance": 2,
+    "explanation": "দ্ স্থানে ১ম বর্ণ ৎ বসে: উৎ + ভব = উদ্ভব।"
+  },
+  ...MATH_EXPONENT_MCQS,
+  ...BANK_MATH_EXPONENT_MCQS,
 ];

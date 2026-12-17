@@ -187,17 +187,30 @@ export const SandhiLectureViewer: React.FC<SandhiLectureViewerProps> = ({
           (st) => st.title.toLowerCase().includes(q) || st.text.toLowerCase().includes(q)
         );
 
+        const matchTable =
+          sec.table &&
+          (sec.table.title.toLowerCase().includes(q) ||
+            sec.table.rows.some(
+              (r) =>
+                r.rowLabel.toLowerCase().includes(q) ||
+                r.cells.some((c) => c.toLowerCase().includes(q))
+            ));
+
         const secMetaMatch =
-          sec.title.toLowerCase().includes(q) || sec.summary.toLowerCase().includes(q);
+          sec.title.toLowerCase().includes(q) ||
+          sec.summary.toLowerCase().includes(q) ||
+          (sec.footerNote && sec.footerNote.toLowerCase().includes(q));
 
         if (
           secMetaMatch ||
+          matchTable ||
           (matchHighlights && matchHighlights.length > 0) ||
           (matchRules && matchRules.length > 0) ||
           (matchStories && matchStories.length > 0)
         ) {
           return {
             ...sec,
+            table: secMetaMatch || matchTable ? sec.table : undefined,
             highlights: secMetaMatch ? sec.highlights : matchHighlights,
             rules: secMetaMatch ? sec.rules : matchRules,
             stories: secMetaMatch ? sec.stories : matchStories,
@@ -367,6 +380,54 @@ export const SandhiLectureViewer: React.FC<SandhiLectureViewerProps> = ({
                     </ul>
                   )}
 
+                  {section.table && (
+                    <div className="rounded-xl border border-slate-200/80 bg-[#f5f6fa]/80 p-4 dark:border-[#262a34] dark:bg-[#111318]/80">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                        {section.table.title}
+                      </h3>
+
+                      <div className="mt-3 overflow-x-auto">
+                        <table className="w-full min-w-[340px] border-collapse text-center text-sm">
+                          <thead>
+                            <tr className="bg-white dark:bg-[#1b1e24]">
+                              <th className="border border-slate-300/80 px-2.5 py-2 text-xs font-bold text-slate-500 dark:border-[#262a34] dark:text-slate-400">
+                                r / c
+                              </th>
+                              {section.table.columns.map((col, cIdx) => (
+                                <th
+                                  key={cIdx}
+                                  className="border border-slate-300/80 px-2.5 py-2 text-xs font-bold text-[#0099FF] dark:border-[#262a34] dark:text-[#38BDF8]"
+                                >
+                                  {col}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {section.table.rows.map((row, rIdx) => (
+                              <tr
+                                key={rIdx}
+                                className="bg-white/70 dark:bg-[#1b1e24]/70"
+                              >
+                                <th className="border border-slate-300/80 bg-white px-2.5 py-2 text-xs font-bold text-slate-700 dark:border-[#262a34] dark:bg-[#1b1e24] dark:text-slate-200">
+                                  {row.rowLabel}
+                                </th>
+                                {row.cells.map((cell, cellIdx) => (
+                                  <td
+                                    key={cellIdx}
+                                    className="border border-slate-300/80 px-2.5 py-2 text-base font-bold text-slate-900 dark:border-[#262a34] dark:text-slate-100"
+                                  >
+                                    {cell}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
                   {section.rules &&
                     section.rules.map((rule, rIdx) => (
                       <div
@@ -394,14 +455,20 @@ export const SandhiLectureViewer: React.FC<SandhiLectureViewerProps> = ({
                           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                             {rule.items.map((item, eIdx) => {
                               const badge = getImportanceBadge(item.importance);
+                              const lineText = `${item.word} = ${item.split}`;
                               return (
                                 <div
                                   key={eIdx}
-                                  className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-xs font-medium text-slate-800 dark:bg-[#1b1e24] dark:text-slate-200"
+                                  className="flex items-start justify-between gap-2 rounded-lg bg-white px-3 py-2 text-xs font-medium text-slate-800 dark:bg-[#1b1e24] dark:text-slate-200"
                                 >
-                                  <span className="min-w-0">
-                                    {item.word} = {item.split}
-                                  </span>
+                                  <div className="min-w-0">
+                                    <div>{lineText}</div>
+                                    {item.note && (
+                                      <div className="mt-0.5 text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                                        {item.note}
+                                      </div>
+                                    )}
+                                  </div>
                                   <span
                                     className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${badge.className}`}
                                   >
@@ -415,10 +482,19 @@ export const SandhiLectureViewer: React.FC<SandhiLectureViewerProps> = ({
 
                         {rule.exceptions && rule.exceptions.length > 0 && (
                           <div className="mt-3 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-                            <span className="font-semibold">ব্যতিক্রম: </span>
-                            {rule.exceptions
-                              .map((ex) => `${ex.word} = ${ex.split} (গুরুত্ব ${ex.importance})`)
-                              .join(' · ')}
+                            <span className="font-semibold">Exception / ব্যতিক্রম: </span>
+                            {rule.exceptions.map((ex, exIdx) => {
+                              const exLine = `${ex.word} = ${ex.split} (গুরুত্ব ${ex.importance})`;
+                              return (
+                                <React.Fragment key={exIdx}>
+                                  {exIdx > 0 && ' · '}
+                                  {exLine}
+                                  {ex.note && (
+                                    <span className="opacity-80"> ({ex.note})</span>
+                                  )}
+                                </React.Fragment>
+                              );
+                            })}
                           </div>
                         )}
 
@@ -445,6 +521,12 @@ export const SandhiLectureViewer: React.FC<SandhiLectureViewerProps> = ({
                         </p>
                       </div>
                     ))}
+
+                  {section.footerNote && (
+                    <p className="pt-1 text-center text-xs text-slate-500 dark:text-slate-400">
+                      {section.footerNote}
+                    </p>
+                  )}
                 </div>
               </article>
             ))

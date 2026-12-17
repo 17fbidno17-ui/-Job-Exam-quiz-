@@ -77,7 +77,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             {overallAccuracy}%
           </div>
           <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Across English &amp; Bangla quizzes
+            Across English, Bangla &amp; Math quizzes
           </div>
         </div>
       </div>

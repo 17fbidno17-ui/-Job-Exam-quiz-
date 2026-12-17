@@ -35,6 +35,10 @@
   }
 }
 
+.font-bangla-book {
+  font-family: 'SolaimanLipi', 'Kalpurush', 'Noto Serif Bengali', 'Noto Sans Bengali', 'Nikosh', serif;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

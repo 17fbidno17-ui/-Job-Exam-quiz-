@@ -13,7 +13,7 @@ import {
 import { BanglaPart, BanglaSection, BanglaSubView } from './components/BanglaSection';
 import { DeveloperView, ThemeMode } from './components/DeveloperView';
 import { EnglishPart, EnglishSection, EnglishSubView } from './components/EnglishSection';
-import { MathSection } from './components/MathSection';
+import { MathPart, MathSection, MathSubView } from './components/MathSection';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProgressView } from './components/ProgressView';
 import { tryAutoFullscreen } from './components/QuizViewer';
@@ -33,6 +33,8 @@ function computeAllStats(): Record<QuizId, QuizProgressStats> {
     preposition: readQuizStats(ALL_QUIZ_MODULES[0]),
     sentence: readQuizStats(ALL_QUIZ_MODULES[1]),
     sandhi: readQuizStats(ALL_QUIZ_MODULES[2]),
+    'math-exponent': readQuizStats(ALL_QUIZ_MODULES[3]),
+    'bank-math-exponent': readQuizStats(ALL_QUIZ_MODULES[4]),
   };
 }
 
@@ -42,6 +44,8 @@ export default function App() {
   const [englishSubView, setEnglishSubView] = useState<EnglishSubView>('overview');
   const [banglaPart, setBanglaPart] = useState<BanglaPart>('bekoron');
   const [banglaSubView, setBanglaSubView] = useState<BanglaSubView>('overview');
+  const [mathPart, setMathPart] = useState<MathPart>('math');
+  const [mathSubView, setMathSubView] = useState<MathSubView>('overview');
 
   const [statsByQuiz, setStatsByQuiz] = useState<Record<QuizId, QuizProgressStats>>(() =>
     computeAllStats()
@@ -110,6 +114,19 @@ export default function App() {
     [banglaSubView]
   );
 
+  const openMathSubView = useCallback(
+    (next: MathSubView) => {
+      if (next !== 'overview') {
+        tryAutoFullscreen();
+        if (mathSubView === 'overview') {
+          window.history.pushState({ mathSub: next }, '');
+        }
+      }
+      setMathSubView(next);
+    },
+    [mathSubView]
+  );
+
   useEffect(() => {
     const onFirstTap = () => {
       tryAutoFullscreen();
@@ -125,13 +142,15 @@ export default function App() {
         setEnglishSubView('overview');
       } else if (banglaSubView !== 'overview') {
         setBanglaSubView('overview');
+      } else if (mathSubView !== 'overview') {
+        setMathSubView('overview');
       } else if (activeTab !== 'english') {
         setActiveTab('english');
       }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [activeTab, banglaSubView, englishSubView, syncStats]);
+  }, [activeTab, banglaSubView, englishSubView, mathSubView, syncStats]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -177,11 +196,14 @@ export default function App() {
   const totalAnswered =
     statsByQuiz.preposition.answered +
     statsByQuiz.sentence.answered +
-    statsByQuiz.sandhi.answered;
+    statsByQuiz.sandhi.answered +
+    statsByQuiz['math-exponent'].answered +
+    statsByQuiz['bank-math-exponent'].answered;
 
   const isInsideFullPage =
     (activeTab === 'english' && englishSubView !== 'overview') ||
-    (activeTab === 'bangla' && banglaSubView !== 'overview');
+    (activeTab === 'bangla' && banglaSubView !== 'overview') ||
+    (activeTab === 'math' && mathSubView !== 'overview');
   const canSwipeBackOuter = !isInsideFullPage && activeTab !== 'english';
 
   const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -271,6 +293,7 @@ export default function App() {
                 setActiveTab('english');
                 setEnglishSubView('overview');
                 setBanglaSubView('overview');
+                setMathSubView('overview');
               }}
               className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
             >
@@ -348,7 +371,16 @@ export default function App() {
             onToggleTheme={() => setThemeMode(isDarkActive ? 'light' : 'dark')}
           />
         ) : activeTab === 'math' ? (
-          <MathSection />
+          <MathSection
+            part={mathPart}
+            onChangePart={setMathPart}
+            subView={mathSubView}
+            onChangeSubView={openMathSubView}
+            statsByQuiz={statsByQuiz}
+            onSyncStats={syncStats}
+            isDarkActive={isDarkActive}
+            onToggleTheme={() => setThemeMode(isDarkActive ? 'light' : 'dark')}
+          />
         ) : activeTab === 'progress' ? (
           <ProgressView
             statsByQuiz={statsByQuiz}
@@ -358,6 +390,14 @@ export default function App() {
                 setActiveTab('bangla');
                 setBanglaPart('bekoron');
                 openBanglaSubView('sandhi-quiz');
+              } else if (id === 'math-exponent') {
+                setActiveTab('math');
+                setMathPart('math');
+                openMathSubView('math-quiz');
+              } else if (id === 'bank-math-exponent') {
+                setActiveTab('math');
+                setMathPart('bank-math');
+                openMathSubView('bank-quiz');
               } else {
                 setActiveTab('english');
                 setEnglishPart('grammar');

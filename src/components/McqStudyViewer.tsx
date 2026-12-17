@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { MCQ_STUDY_BANK, McqTopic, StudyMcqItem } from '../data/mcqBank';
+import { MathText } from './MathText';
 import { tryAutoFullscreen } from './QuizViewer';
 
 interface McqStudyViewerProps {
@@ -191,7 +192,7 @@ export const McqStudyViewer: React.FC<McqStudyViewerProps> = ({
     setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const isBangla = topic === 'sandhi';
+  const isBangla = topic === 'sandhi' || topic === 'math-exponent';
 
   return (
     <div
@@ -296,12 +297,12 @@ export const McqStudyViewer: React.FC<McqStudyViewerProps> = ({
               {revealAll ? (
                 <>
                   <EyeOff className="h-4 w-4 shrink-0" />
-                  <span>{isBangla ? 'সব উত্তর লুকান' : 'Hide All Answers'}</span>
+                  <span>{isBangla ? 'সব সমাধান লুকান' : 'Hide All Solutions'}</span>
                 </>
               ) : (
                 <>
                   <Eye className="h-4 w-4 shrink-0" />
-                  <span>{isBangla ? 'সব উত্তর দেখুন' : 'Reveal All Answers'}</span>
+                  <span>{isBangla ? 'সব উত্তর ও সমাধান দেখুন' : 'Reveal All Solutions'}</span>
                 </>
               )}
             </button>
@@ -419,12 +420,12 @@ export const McqStudyViewer: React.FC<McqStudyViewerProps> = ({
                         {isRevealed ? (
                           <>
                             <EyeOff className="h-3.5 w-3.5 shrink-0" />
-                            <span>{isBangla ? 'উত্তর লুকান' : 'Hide Answer'}</span>
+                            <span>{isBangla ? 'সমাধান লুকান' : 'Hide Solution'}</span>
                           </>
                         ) : (
                           <>
                             <Eye className="h-3.5 w-3.5 shrink-0" />
-                            <span>{isBangla ? 'উত্তর দেখুন · Reveal' : 'Reveal Answer'}</span>
+                            <span>{isBangla ? 'উত্তর ও সমাধান · Reveal' : 'Reveal Solution'}</span>
                           </>
                         )}
                       </button>
@@ -440,7 +441,7 @@ export const McqStudyViewer: React.FC<McqStudyViewerProps> = ({
                     )}
 
                     <h2 className="mt-2.5 text-sm font-semibold leading-relaxed text-slate-900 sm:text-base dark:text-slate-100">
-                      {item.question}
+                      <MathText text={item.question} />
                     </h2>
 
                     <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -460,7 +461,7 @@ export const McqStudyViewer: React.FC<McqStudyViewerProps> = ({
                               <span className="mr-1.5 font-bold opacity-75">
                                 {OPTION_LABELS[oIdx] ?? oIdx + 1}.
                               </span>
-                              {opt}
+                              <MathText text={opt} />
                             </span>
                             {highlightCorrect && (
                               <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -471,11 +472,13 @@ export const McqStudyViewer: React.FC<McqStudyViewerProps> = ({
                     </div>
 
                     {isRevealed && item.explanation && (
-                      <div className="mt-3 rounded-xl bg-[#f5f6fa] px-3.5 py-2.5 text-xs leading-relaxed text-slate-600 dark:bg-[#111318] dark:text-slate-300">
-                        <span className="font-bold text-slate-800 dark:text-slate-100">
-                          {isBangla ? 'ব্যাখ্যা: ' : 'Note: '}
-                        </span>
-                        {item.explanation}
+                      <div className="mt-3 rounded-xl border border-slate-200/80 bg-[#f5f6fa] px-4 py-3 text-xs leading-[1.8] text-slate-700 sm:text-[13px] dark:border-[#262a34] dark:bg-[#111318] dark:text-slate-200">
+                        <div className="mb-1 font-bold text-slate-900 dark:text-slate-100">
+                          {isBangla ? 'সমাধান / ব্যাখ্যা:' : 'Solution / Explanation:'}
+                        </div>
+                        <div className="whitespace-pre-line">
+                          <MathText text={item.explanation} />
+                        </div>
                       </div>
                     )}
                   </article>

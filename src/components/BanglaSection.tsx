@@ -5,6 +5,11 @@ import {
   QuizId,
   QuizProgressStats,
 } from '../data/quizzes';
+import {
+  BANGLA_BOOK_2012_METADATA,
+  BANGLA_BOOK_2012_SANDHI,
+} from '../data/banglaBook2012';
+import { BanglaBook2012Viewer } from './BanglaBook2012Viewer';
 import { McqStudyViewer } from './McqStudyViewer';
 import { ProgressRing } from './ProgressRing';
 import { QuizViewer } from './QuizViewer';
@@ -15,7 +20,8 @@ export type BanglaSubView =
   | 'overview'
   | 'sandhi-lecture'
   | 'sandhi-study'
-  | 'sandhi-quiz';
+  | 'sandhi-quiz'
+  | 'book-2012-sandhi';
 
 interface BanglaSectionProps {
   part: BanglaPart;
@@ -52,6 +58,19 @@ export const BanglaSection: React.FC<BanglaSectionProps> = ({
       'sandhi স্বরসন্ধি ব্যঞ্জনসন্ধি বিসর্গ'.toLowerCase().includes(q)
     );
   }, [sandhiMeta, searchQuery]);
+
+  const matchesBook2012 = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      BANGLA_BOOK_2012_METADATA.partTitle.toLowerCase().includes(q) ||
+      BANGLA_BOOK_2012_METADATA.bengaliBookTitle.toLowerCase().includes(q) ||
+      BANGLA_BOOK_2012_METADATA.classAndYear.toLowerCase().includes(q) ||
+      BANGLA_BOOK_2012_SANDHI.chapterLabel.toLowerCase().includes(q) ||
+      BANGLA_BOOK_2012_SANDHI.title.toLowerCase().includes(q) ||
+      'book 2012 class 9-10 bangla bekoron অনুশীলনী sandhi'.toLowerCase().includes(q)
+    );
+  }, [searchQuery]);
 
   if (subView === 'sandhi-lecture') {
     return (
@@ -90,6 +109,16 @@ export const BanglaSection: React.FC<BanglaSectionProps> = ({
         activeModule={sandhiMeta}
         onBack={() => onChangeSubView('overview')}
         onSyncStats={onSyncStats}
+        isDarkActive={isDarkActive}
+        onToggleTheme={onToggleTheme}
+      />
+    );
+  }
+
+  if (subView === 'book-2012-sandhi') {
+    return (
+      <BanglaBook2012Viewer
+        onBack={() => onChangeSubView('overview')}
         isDarkActive={isDarkActive}
         onToggleTheme={onToggleTheme}
       />
@@ -170,11 +199,13 @@ export const BanglaSection: React.FC<BanglaSectionProps> = ({
             )}
           </div>
 
-          {!matchesSearch ? (
+          {!matchesSearch && !matchesBook2012 ? (
             <div className="rounded-2xl border border-slate-200/80 bg-white px-5 py-8 text-center text-sm text-slate-500 dark:border-[#262a34] dark:bg-[#1b1e24] dark:text-slate-400">
               No Bangla Bekoron topics match &ldquo;{searchQuery}&rdquo;.
             </div>
           ) : (
+            <div className="space-y-4">
+            {matchesSearch && (
             <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-[#262a34] dark:bg-[#1b1e24]">
               <div className="flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0099FF] to-[#12B7F5] text-white">
@@ -267,6 +298,60 @@ export const BanglaSection: React.FC<BanglaSectionProps> = ({
                   </div>
                 </button>
               </div>
+            </div>
+            )}
+
+            {matchesBook2012 && (
+              <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-[#262a34] dark:bg-[#1b1e24]">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0099FF]/12 text-[#0099FF] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
+                    <BookText className="h-6 w-6" />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                        {BANGLA_BOOK_2012_METADATA.partTitle}
+                      </h2>
+                      <span className="text-xs font-semibold tabular-nums text-[#0099FF] shrink-0 dark:text-[#38BDF8]">
+                        {BANGLA_BOOK_2012_SANDHI.pageRange}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      {BANGLA_BOOK_2012_METADATA.bengaliBookTitle} · {BANGLA_BOOK_2012_METADATA.classAndYear}
+                    </p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                      মূল বোর্ড বইয়ের হুবহু পাঠ্যরূপ (হাতের লেখা ছাড়া) — বাংলা ও তৎসম স্বরসন্ধি, ব্যঞ্জনসন্ধি, বিসর্গ সন্ধি ও অনুশীলনী।
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 border-t border-slate-100 pt-4 dark:border-[#262a34]">
+                  <button
+                    type="button"
+                    onClick={() => onChangeSubView('book-2012-sandhi')}
+                    className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-[#f5f6fa] px-4 py-3 text-left transition-colors hover:border-[#0099FF] hover:bg-[#eef3fc] dark:border-[#262a34] dark:bg-[#111318] dark:hover:border-[#38BDF8] dark:hover:bg-[#1f2430]"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0099FF]/12 text-[#0099FF] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
+                        <BookOpen className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                          {BANGLA_BOOK_2012_SANDHI.chapterLabel} : {BANGLA_BOOK_2012_SANDHI.title}
+                        </div>
+                        <div className="text-xs text-slate-500 truncate dark:text-slate-400">
+                          {BANGLA_BOOK_2012_SANDHI.bookTitle} ({BANGLA_BOOK_2012_SANDHI.pageRange}) · বইয়ের হুবহু সংস্করণ
+                        </div>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-lg bg-[#0099FF] px-3 py-1.5 text-xs font-semibold text-white">
+                      Read Book
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
             </div>
           )}
         </div>

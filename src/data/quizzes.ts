@@ -1,5 +1,12 @@
+import { BANK_MATH_EXPONENT_MCQS, MATH_EXPONENT_MCQS } from './mathMcqs';
+
 export type SubjectId = 'english' | 'bangla' | 'math';
-export type QuizId = 'preposition' | 'sentence' | 'sandhi';
+export type QuizId =
+  | 'preposition'
+  | 'sentence'
+  | 'sandhi'
+  | 'math-exponent'
+  | 'bank-math-exponent';
 
 export interface QuizSessionRecord {
   date: string;
@@ -11,7 +18,7 @@ export interface QuizSessionRecord {
 export interface QuizModuleMeta {
   id: QuizId;
   subject: SubjectId;
-  subSection: 'grammar' | 'bekoron';
+  subSection: 'grammar' | 'bekoron' | 'math' | 'bank-math';
   kicker: string;
   title: string;
   shortTitle: string;
@@ -93,11 +100,11 @@ export const BANGLA_BEKORON_MODULES: QuizModuleMeta[] = [
     title: 'সন্ধি (Sandhi)',
     shortTitle: 'সন্ধি',
     subtitle:
-      'তিনটি বই ও পিএসসি নন-ক্যাডার পরীক্ষার সব তথ্য পুনরাবৃত্তিহীনভাবে সংকলিত—লেকচার, গল্প, গুরুত্ব ১–৩, সর্বাধিক কমন চিহ্ন এবং 208টি একক ব্যাংক, বিসিএস ও পিএসসি কুইজ।',
+      'তিনটি বই ও পিএসসি নন-ক্যাডার পরীক্ষার সব তথ্য পুনরাবৃত্তিহীনভাবে সংকলিত—লেকচার, গল্প, গুরুত্ব ১–৩, সর্বাধিক কমন চিহ্ন এবং 216টি একক ব্যাংক, বিসিএস ও পিএসসি কুইজ।',
     source: 'Eminent, Preceptors’, BCS & PSC',
     htmlPath: '/assets/aistudio/sandhi_quiz.html',
     storageKey: 'sandhiQuiz_v2',
-    totalQuestions: 208,
+    totalQuestions: 216,
     hasLecture: true,
     answerKey: [
       3, 2, 2, 1, 1, 1, 3, 3, 3, 0, 2, 1, 0, 0, 1, 0, 0, 1, 1, 0, 2, 0, 2, 3, 2, 1,
@@ -108,13 +115,54 @@ export const BANGLA_BEKORON_MODULES: QuizModuleMeta[] = [
       2, 1, 2, 2, 2, 3, 1, 1, 0, 1, 1, 2, 2, 1, 2, 0, 1, 1, 0, 2, 1, 1, 1, 1, 0, 2,
       0, 1, 1, 2, 1, 0, 1, 1, 1, 1, 2, 2, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 2, 1, 2,
       1, 1, 1, 0, 2, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1,
+      1, 2, 0, 1, 2, 1, 0, 3,
     ],
+  },
+];
+
+export const MATH_MODULES: QuizModuleMeta[] = [
+  {
+    id: 'math-exponent',
+    subject: 'math',
+    subSection: 'math',
+    kicker: 'Math · অধ্যায় ০১',
+    title: 'সূচক (Exponent)',
+    shortTitle: 'সূচক',
+    subtitle:
+      "Khairul's Basic Math ও BCS Preliminary Analysis থেকে পুনরাবৃত্তিহীনভাবে সংকলিত—মৌলিক সূত্র, পাওয়ার মান চার্ট, সমাধান কৌশল ও ৯৭টি একক MCQ ও কুইজ।",
+    source: "Khairul's Basic Math & BCS Analysis",
+    htmlPath: '',
+    storageKey: 'mathExponentQuiz_v1',
+    totalQuestions: MATH_EXPONENT_MCQS.length,
+    hasLecture: true,
+    answerKey: MATH_EXPONENT_MCQS.map((q) => q.correctIndex),
+  },
+];
+
+export const BANK_MATH_MODULES: QuizModuleMeta[] = [
+  {
+    id: 'bank-math-exponent',
+    subject: 'math',
+    subSection: 'bank-math',
+    kicker: 'Bank Math · Chapter 01',
+    title: 'Exponent (Bank Math)',
+    shortTitle: 'Exponent',
+    subtitle:
+      "Deduplicated English bank-exam math from Eminent 7 in 1 Bank Job Solution & Khairul's Basic Math—Working Tools, Arts/FBS/BIBM/IBA patterns, MCQ Practice & Quiz.",
+    source: 'Eminent 7 in 1 Bank Solution & Khairul',
+    htmlPath: '',
+    storageKey: 'bankMathExponentQuiz_v1',
+    totalQuestions: BANK_MATH_EXPONENT_MCQS.length,
+    hasLecture: true,
+    answerKey: BANK_MATH_EXPONENT_MCQS.map((q) => q.correctIndex),
   },
 ];
 
 export const ALL_QUIZ_MODULES: QuizModuleMeta[] = [
   ...ENGLISH_GRAMMAR_MODULES,
   ...BANGLA_BEKORON_MODULES,
+  ...MATH_MODULES,
+  ...BANK_MATH_MODULES,
 ];
 
 export function readQuizStats(meta: QuizModuleMeta): QuizProgressStats {
