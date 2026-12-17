@@ -41,7 +41,7 @@ export const DeveloperView: React.FC<DeveloperViewProps> = ({
             </div>
 
             <div className="text-xs text-slate-500 dark:text-slate-400">
-              Study Portal · English, Bangla &amp; Math
+              Study All in 1 · English, Bangla &amp; Math
             </div>
           </div>
 

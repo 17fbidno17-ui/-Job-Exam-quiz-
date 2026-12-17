@@ -96,7 +96,7 @@ jobs:
           keytool -genkeypair -v -keystore release.keystore -alias studyportal \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass studyportal123 -keypass studyportal123 \
-            -dname "CN=StudyPortal,O=StudyPortal,C=BD"
+            -dname "CN=StudyAllIn1,O=StudyAllIn1,C=BD"
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           "$BUILD_TOOLS/zipalign" -f -p 4 \
             android/app/build/outputs/apk/release/app-release-unsigned.apk \
@@ -109,12 +109,12 @@ jobs:
             --v1-signing-enabled true \
             --v2-signing-enabled true \
             --v3-signing-enabled true \
-            --out English-2nd-Paper-Universal.apk \
+            --out Study-All-in-1-Universal.apk \
             app-aligned.apk
-          "$BUILD_TOOLS/apksigner" verify --verbose English-2nd-Paper-Universal.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose Study-All-in-1-Universal.apk
 
       - name: Upload Universal APK Artifact
         uses: actions/upload-artifact@v6
         with:
-          name: English-2nd-Paper-APK
-          path: English-2nd-Paper-Universal.apk
+          name: Study-All-in-1-APK
+          path: Study-All-in-1-Universal.apk

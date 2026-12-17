@@ -21,10 +21,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'English 2nd Paper Prep',
-          short_name: 'Eng 2nd',
+          name: 'Study All in 1',
+          short_name: 'Study All in 1',
           description:
-            'Mobile study app for English 2nd Paper featuring Preposition and Sentence Transformation quizzes with offline support.',
+            'Mobile study app featuring English, Bangla, and Math lectures, textbooks, and offline quizzes.',
           theme_color: '#0099FF',
           background_color: '#f5f6fa',
           display: 'standalone',

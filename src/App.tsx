@@ -297,7 +297,7 @@ export default function App() {
               }}
               className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
             >
-              Study Portal
+              Study All in 1
             </button>
 
             {/* Zone 2: Clean single-line text links (3 Base Sections + Progress + Developer) */}
