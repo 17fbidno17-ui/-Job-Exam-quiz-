@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Languages,
+  ListOrdered,
   Moon,
   Sun,
   User,
@@ -21,6 +22,7 @@ import {
   MentalSubView,
 } from './components/MentalAbilitySection';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { P2ASuggestionSection } from './components/P2ASuggestionSection';
 import { ProgressView } from './components/ProgressView';
 import { tryAutoFullscreen } from './components/QuizViewer';
 import {
@@ -30,7 +32,7 @@ import {
   readQuizStats,
 } from './data/quizzes';
 
-type AppTab = 'english' | 'bangla' | 'math' | 'mental' | 'progress' | 'developer';
+type AppTab = 'english' | 'bangla' | 'math' | 'mental' | 'p2a' | 'progress' | 'developer';
 
 const THEME_STORAGE_KEY = 'eng2nd_theme_mode';
 
@@ -57,6 +59,7 @@ export default function App() {
   const [mentalChapterFilter, setMentalChapterFilter] =
     useState<MentalChapterFilter>('all');
   const [mentalSubView, setMentalSubView] = useState<MentalSubView>('overview');
+  const [p2aSubjectId, setP2aSubjectId] = useState<string | null>(null);
 
   const [statsByQuiz, setStatsByQuiz] = useState<Record<QuizId, QuizProgressStats>>(() =>
     computeAllStats()
@@ -151,6 +154,19 @@ export default function App() {
     [mentalSubView]
   );
 
+  const openP2ASubject = useCallback(
+    (nextId: string | null) => {
+      if (nextId !== null) {
+        tryAutoFullscreen();
+        if (p2aSubjectId === null) {
+          window.history.pushState({ p2aSubject: nextId }, '');
+        }
+      }
+      setP2aSubjectId(nextId);
+    },
+    [p2aSubjectId]
+  );
+
   useEffect(() => {
     const onFirstTap = () => {
       tryAutoFullscreen();
@@ -170,13 +186,15 @@ export default function App() {
         setMathSubView('overview');
       } else if (mentalSubView !== 'overview') {
         setMentalSubView('overview');
+      } else if (p2aSubjectId !== null) {
+        setP2aSubjectId(null);
       } else if (activeTab !== 'english') {
         setActiveTab('english');
       }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [activeTab, banglaSubView, englishSubView, mathSubView, mentalSubView, syncStats]);
+  }, [activeTab, banglaSubView, englishSubView, mathSubView, mentalSubView, p2aSubjectId, syncStats]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -228,7 +246,8 @@ export default function App() {
     (activeTab === 'english' && englishSubView !== 'overview') ||
     (activeTab === 'bangla' && banglaSubView !== 'overview') ||
     (activeTab === 'math' && mathSubView !== 'overview') ||
-    (activeTab === 'mental' && mentalSubView !== 'overview');
+    (activeTab === 'mental' && mentalSubView !== 'overview') ||
+    (activeTab === 'p2a' && p2aSubjectId !== null);
   const canSwipeBackOuter = !isInsideFullPage && activeTab !== 'english';
 
   const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -295,6 +314,7 @@ export default function App() {
     { id: 'bangla', label: 'Bangla', mobileLabel: 'Bangla', icon: Languages },
     { id: 'math', label: 'Math', mobileLabel: 'Math', icon: Calculator },
     { id: 'mental', label: 'Mental Ability', mobileLabel: 'Mental', icon: Brain },
+    { id: 'p2a', label: 'P2A', mobileLabel: 'P2A', icon: ListOrdered },
     { id: 'progress', label: 'Progress', mobileLabel: 'Progress', icon: BarChart3 },
     { id: 'developer', label: 'Developer', mobileLabel: 'Dev', icon: User },
   ] as const;
@@ -321,6 +341,7 @@ export default function App() {
                 setBanglaSubView('overview');
                 setMathSubView('overview');
                 setMentalSubView('overview');
+                setP2aSubjectId(null);
               }}
               className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
             >
@@ -419,6 +440,13 @@ export default function App() {
             isDarkActive={isDarkActive}
             onToggleTheme={() => setThemeMode(isDarkActive ? 'light' : 'dark')}
           />
+        ) : activeTab === 'p2a' ? (
+          <P2ASuggestionSection
+            selectedSubjectId={p2aSubjectId}
+            onSelectSubject={openP2ASubject}
+            isDarkActive={isDarkActive}
+            onToggleTheme={() => setThemeMode(isDarkActive ? 'light' : 'dark')}
+          />
         ) : activeTab === 'progress' ? (
           <ProgressView
             statsByQuiz={statsByQuiz}
@@ -489,7 +517,7 @@ export default function App() {
           aria-label="Mobile navigation"
           className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200/80 bg-white/95 backdrop-blur-md pb-safe dark:border-[#262a34] dark:bg-[#1b1e24]/95 md:hidden"
         >
-          <div className="grid h-16 grid-cols-6 items-center">
+          <div className="grid h-16 grid-cols-7 items-center">
             {navTabs.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
