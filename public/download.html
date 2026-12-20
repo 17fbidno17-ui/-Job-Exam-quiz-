@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Download Project ZIP — Study All in 1</title>
+  <title>Download shaonzx (.zip)</title>
   <style>
     :root {
       --bg: #f5f6fa;
@@ -124,18 +124,18 @@
 </head>
 <body>
   <main class="card">
-    <h1>Study All in 1 — Project ZIP</h1>
-    <p>Tap below to download the latest project archive cleanly through your browser session.</p>
+    <h1>shaonzx — Project ZIP</h1>
+    <p>Tap below to download the latest <strong>shaonzx</strong> archive cleanly through your browser session.</p>
 
-    <button id="dlBtn" class="btn" type="button">Download Project (.zip)</button>
+    <button id="dlBtn" class="btn" type="button">Download shaonzx (.zip)</button>
     <div id="status" class="status">Ready to download.</div>
     <p style="margin-top:8px;margin-bottom:0;font-size:0.82rem;">
-      Having trouble on iOS or mobile browser? <a href="/english-2nd-paper-project.zip" download="english-2nd-paper-project.zip" style="color:var(--accent);font-weight:600;">Tap direct ZIP link</a>
+      Having trouble on iOS or mobile browser? <a href="/shaonzx.zip" download="shaonzx.zip" style="color:var(--accent);font-weight:600;">Tap direct ZIP link</a>
     </p>
 
     <div class="divider">
       <div class="label">Update your GitHub repo in Codespaces:</div>
-      <pre id="cmdText">unzip -o english-2nd-paper-project.zip &amp;&amp; rm -f *.zip &amp;&amp; git pull --no-rebase -X ours --no-edit &amp;&amp; git add -A &amp;&amp; git commit -m "Update Study All in 1 with P2A suggestions" &amp;&amp; git push</pre>
+      <pre id="cmdText">unzip -o shaonzx.zip &amp;&amp; rm -f *.zip &amp;&amp; git add -A &amp;&amp; git commit -m "Update shaonzx" &amp;&amp; git push</pre>
       <button id="copyBtn" class="copy-btn" type="button">Copy command</button>
     </div>
   </main>
@@ -150,7 +150,7 @@
     function triggerSave(url) {
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'english-2nd-paper-project.zip';
+      a.download = 'shaonzx.zip';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -159,7 +159,7 @@
     async function downloadZip(isAuto) {
       if (cachedUrl) {
         triggerSave(cachedUrl);
-        statusEl.textContent = 'Download started (english-2nd-paper-project.zip).';
+        statusEl.textContent = 'Download started (shaonzx.zip).';
         statusEl.className = 'status ok';
         return;
       }
@@ -170,7 +170,7 @@
       statusEl.className = 'status';
 
       try {
-        const res = await fetch('/english-2nd-paper-project.zip?t=' + Date.now(), {
+        const res = await fetch('/shaonzx.zip?t=' + Date.now(), {
           cache: 'no-store',
           credentials: 'same-origin',
         });
@@ -186,12 +186,12 @@
         cachedUrl = URL.createObjectURL(blob);
         const mb = (bytes.length / (1024 * 1024)).toFixed(2);
         dlBtn.disabled = false;
-        dlBtn.textContent = 'Download Project (.zip · ' + mb + ' MB)';
+        dlBtn.textContent = 'Download shaonzx (.zip · ' + mb + ' MB)';
 
         triggerSave(cachedUrl);
         statusEl.textContent = isAuto
           ? 'Download started automatically. If not, tap the button above.'
-          : 'Download started (english-2nd-paper-project.zip).';
+          : 'Download started (shaonzx.zip).';
         statusEl.className = 'status ok';
       } catch (err) {
         dlBtn.disabled = false;

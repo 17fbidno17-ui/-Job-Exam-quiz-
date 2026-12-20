@@ -111,6 +111,12 @@ function msgFor(pct: number, topic: McqTopic): string {
     if (pct >= 50) return 'ভালো চেষ্টা! সূত্রগুলো আরেকবার লেকচার অংশ থেকে দেখে নাও।';
     return 'আরও অনুশীলন প্রয়োজন—লেকচার ও সমাধানগুলো পড়ে আবার চেষ্টা করো।';
   }
+  if (topic === 'gerund-participle') {
+    if (pct >= 90) return 'Excellent mastery of Gerund, Participle, Verbal Noun & Infinitive!';
+    if (pct >= 75) return 'Great score! Review any missed explanations in MCQ Study to lock it in.';
+    if (pct >= 50) return 'Good effort! Check the 2 Golden Identification Tricks in Rules & Notes.';
+    return 'Keep practicing — revise the Gerund vs Participle comparison table and try again.';
+  }
   if (pct >= 90) return 'Outstanding preparation! Strong command of Exponent bank math.';
   if (pct >= 75) return 'Great job! Review the solutions for missed questions to master the chapter.';
   if (pct >= 50) return 'Good effort! Revise the Working Tools and patterns in Lecture.';

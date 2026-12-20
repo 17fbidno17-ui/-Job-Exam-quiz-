@@ -13,6 +13,7 @@ import {
 import {
   BANK_MATH_EXPONENT_LECTURE,
   MATH_EXPONENT_LECTURE,
+  MATH_LOGARITHM_LECTURE,
   MathBookBlock,
   MathBookChapterSection,
 } from '../data/mathLecture';
@@ -20,7 +21,7 @@ import { MathText } from './MathText';
 import { tryAutoFullscreen } from './QuizViewer';
 
 interface MathLectureViewerProps {
-  variant: 'math' | 'bank-math';
+  variant: 'math' | 'bank-math' | 'logarithm';
   onBack: () => void;
   onStartQuiz: () => void;
   isDarkActive?: boolean;
@@ -350,10 +351,14 @@ export const MathLectureViewer: React.FC<MathLectureViewerProps> = ({
   isDarkActive = false,
   onToggleTheme,
 }) => {
-  const isBangla = variant === 'math';
-  const sections: MathBookChapterSection[] = isBangla
-    ? MATH_EXPONENT_LECTURE
-    : BANK_MATH_EXPONENT_LECTURE;
+  const isLogarithm = variant === 'logarithm';
+  const isBangla = variant === 'math' || isLogarithm;
+  const sections: MathBookChapterSection[] =
+    variant === 'math'
+      ? MATH_EXPONENT_LECTURE
+      : isLogarithm
+        ? MATH_LOGARITHM_LECTURE
+        : BANK_MATH_EXPONENT_LECTURE;
 
   const [activeSectionId, setActiveSectionId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -481,12 +486,18 @@ export const MathLectureViewer: React.FC<MathLectureViewerProps> = ({
 
         <div className="min-w-0 text-center">
           <div className="text-sm font-bold text-slate-900 truncate dark:text-slate-100">
-            {isBangla ? 'সূচক (Exponent) · সমন্বিত লেকচার' : 'Bank Math · Exponent Lecture'}
+            {isLogarithm
+              ? 'লগারিদম (Logarithm) · সমন্বিত লেকচার'
+              : isBangla
+                ? 'সূচক (Exponent) · সমন্বিত লেকচার'
+                : 'Bank Math · Exponent Lecture'}
           </div>
           <div className="text-[11px] text-slate-500 truncate dark:text-slate-400">
-            {isBangla
-              ? "Khairul's Basic Math & BCS Preliminary Analysis (Combined)"
-              : 'Eminent 7 in 1 Bank Job Solution · Working Tools'}
+            {isLogarithm
+              ? "Khairul's Basic Math & Preceptors' Digest (Combined)"
+              : isBangla
+                ? "Khairul's Basic Math & BCS Preliminary Analysis (Combined)"
+                : 'Eminent 7 in 1 Bank Job Solution · Working Tools'}
           </div>
         </div>
 
@@ -599,7 +610,13 @@ export const MathLectureViewer: React.FC<MathLectureViewerProps> = ({
                     <BookOpen className="h-3.5 w-3.5 text-[#0099FF] dark:text-[#38BDF8]" />
                     <span>{section.sourceBook}</span>
                   </span>
-                  <span>{isBangla ? 'সূচক (Exponent)' : 'Exponent'}</span>
+                  <span>
+                    {isLogarithm
+                      ? 'লগারিদম (Logarithm)'
+                      : isBangla
+                        ? 'সূচক (Exponent)'
+                        : 'Exponent'}
+                  </span>
                 </div>
 
                 {/* Page Body */}

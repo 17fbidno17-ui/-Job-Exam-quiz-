@@ -71,10 +71,198 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
 
   const sendThemeToIframe = useCallback(() => {
     try {
-      iframeRef.current?.contentWindow?.postMessage(
+      const win = iframeRef.current?.contentWindow;
+      win?.postMessage(
         { type: 'QUIZ_THEME', isDark: isDarkActive },
         window.location.origin
       );
+
+      const doc = iframeRef.current?.contentDocument;
+      if (!doc?.head) return;
+
+      const uiAttr = document.documentElement.getAttribute('data-ui');
+      const isPs5 = uiAttr === 'ps5';
+      const isAura = uiAttr === 'aura';
+      const isLumia = uiAttr === 'lumia';
+      const existing = doc.getElementById('ui-mode-iframe-skin');
+      doc.getElementById('ps5-iframe-skin')?.remove();
+
+      if (!isPs5 && !isAura && !isLumia) {
+        existing?.remove();
+        return;
+      }
+
+      const styleEl = existing ?? doc.createElement('style');
+      styleEl.id = 'ui-mode-iframe-skin';
+      styleEl.textContent = isLumia
+        ? `
+        :root, :root.light {
+          --bg: #ffffff;
+          --card: #f2f2f2;
+          --text: #000000;
+          --muted: #5a5a5a;
+          --accent: #1ba1e2;
+          --picked: #1ba1e2;
+          --imp2: #0050ef;
+          --line: #d4d4d4;
+        }
+        :root.dark {
+          --bg: #000000;
+          --card: #141414;
+          --text: #ffffff;
+          --muted: #9b9b9b;
+          --accent: #1ba1e2;
+          --picked: #1ba1e2;
+          --imp2: #38bdf8;
+          --line: #2c2c2c;
+        }
+        *, *::before, *::after {
+          border-radius: 0px !important;
+          box-shadow: none !important;
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
+        }
+        body {
+          background-color: var(--bg) !important;
+          background-image: none !important;
+          color: var(--text) !important;
+          font-family: "Segoe UI", system-ui, -apple-system, sans-serif !important;
+        }
+        .card {
+          background: var(--card) !important;
+          border: 2px solid var(--line) !important;
+        }
+        .stat, .exams-line, .opt, .flag, .hard-btn, .btn.secondary {
+          background: var(--bg) !important;
+          border: 2px solid var(--line) !important;
+        }
+        .opt:hover {
+          border-color: var(--accent) !important;
+        }
+        .btn:not(.secondary) {
+          background: #1ba1e2 !important;
+          color: #ffffff !important;
+          border: 2px solid #1ba1e2 !important;
+        }
+      `
+        : isAura
+        ? `
+        :root, :root.light {
+          --bg: #efecf1;
+          --card: rgba(255, 255, 255, 0.58);
+          --text: #1e1d26;
+          --muted: #5d5b6c;
+          --accent: #f1724d;
+          --picked: #e75c82;
+          --imp2: #d95b3d;
+          --line: rgba(255, 255, 255, 0.85);
+        }
+        :root.dark {
+          --bg: #0e0f18;
+          --card: rgba(24, 26, 42, 0.56);
+          --text: #f4f2f8;
+          --muted: #b0acc2;
+          --accent: #ff8c66;
+          --picked: #f472b6;
+          --imp2: #ff9a7a;
+          --line: rgba(255, 255, 255, 0.16);
+        }
+        body {
+          background-color: var(--bg) !important;
+          background-image:
+            radial-gradient(ellipse 68% 58% at 14% 92%, rgba(250, 178, 148, 0.42), transparent 62%),
+            radial-gradient(ellipse 64% 56% at 88% 96%, rgba(196, 154, 242, 0.38), transparent 60%),
+            radial-gradient(ellipse 52% 48% at 48% 12%, rgba(255, 255, 255, 0.45), transparent 66%) !important;
+          background-attachment: fixed !important;
+        }
+        :root.dark body {
+          background-image:
+            radial-gradient(ellipse 68% 58% at 14% 92%, rgba(194, 96, 78, 0.28), transparent 62%),
+            radial-gradient(ellipse 64% 56% at 88% 96%, rgba(114, 72, 186, 0.34), transparent 60%) !important;
+        }
+        .card {
+          backdrop-filter: blur(28px) saturate(175%);
+          -webkit-backdrop-filter: blur(28px) saturate(175%);
+          border: 1.5px solid var(--line) !important;
+          border-radius: 26px !important;
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 18px 44px -20px rgba(84, 62, 114, 0.28) !important;
+        }
+        .stat, .exams-line, .opt, .flag, .hard-btn, .btn.secondary {
+          background: rgba(255, 255, 255, 0.38) !important;
+          backdrop-filter: blur(18px);
+          border: 1px solid var(--line) !important;
+        }
+        :root.dark .stat, :root.dark .exams-line, :root.dark .opt, :root.dark .flag, :root.dark .hard-btn, :root.dark .btn.secondary {
+          background: rgba(255, 255, 255, 0.065) !important;
+        }
+        .opt {
+          border-radius: 18px !important;
+          transition: transform .15s ease, border-color .15s ease, background .15s ease;
+        }
+        .opt:hover {
+          border-color: var(--accent) !important;
+          transform: translateY(-1px);
+        }
+        .btn {
+          border-radius: 9999px !important;
+        }
+        .btn:not(.secondary) {
+          background: linear-gradient(135deg, #f1724d 0%, #e75c82 100%) !important;
+          box-shadow: 0 8px 20px -8px rgba(235, 96, 118, 0.55) !important;
+        }
+      `
+        : `
+        :root, :root.light {
+          --bg: #ecf1f8;
+          --card: rgba(255, 255, 255, 0.78);
+          --text: #0b1220;
+          --muted: #556278;
+          --accent: #0070d1;
+          --picked: #0070d1;
+          --imp2: #0070d1;
+          --line: rgba(15, 23, 42, 0.1);
+        }
+        :root.dark {
+          --bg: #050811;
+          --card: rgba(15, 22, 38, 0.74);
+          --text: #f3f6fc;
+          --muted: #9aa7c0;
+          --accent: #00a2ff;
+          --picked: #38bdf8;
+          --imp2: #38bdf8;
+          --line: rgba(255, 255, 255, 0.11);
+        }
+        body {
+          background-color: var(--bg) !important;
+          background-image:
+            radial-gradient(circle at 88% 8%, rgba(0, 140, 255, 0.22), transparent 46%),
+            radial-gradient(circle at 10% 90%, rgba(0, 112, 209, 0.16), transparent 44%) !important;
+        }
+        .card {
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+          border: 1px solid var(--line);
+          border-radius: 22px !important;
+          box-shadow: 0 18px 42px -20px rgba(0, 0, 0, 0.45) !important;
+        }
+        .stat, .exams-line, .opt, .flag, .hard-btn, .btn.secondary {
+          background: rgba(127, 148, 184, 0.1) !important;
+          border: 1px solid var(--line);
+        }
+        .opt {
+          border-radius: 14px !important;
+          transition: transform .15s ease, border-color .15s ease, background .15s ease;
+        }
+        .opt:hover {
+          border-color: var(--accent) !important;
+        }
+        .btn {
+          border-radius: 9999px !important;
+        }
+      `;
+      if (!existing) {
+        doc.head.appendChild(styleEl);
+      }
     } catch {
       // Ignore cross-origin edge cases
     }
@@ -82,6 +270,12 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
 
   useEffect(() => {
     sendThemeToIframe();
+    const observer = new MutationObserver(() => sendThemeToIframe());
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-ui', 'class'],
+    });
+    return () => observer.disconnect();
   }, [sendThemeToIframe]);
 
   useEffect(() => {

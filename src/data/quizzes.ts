@@ -1,13 +1,20 @@
-import { BANK_MATH_EXPONENT_MCQS, MATH_EXPONENT_MCQS } from './mathMcqs';
+import { GERUND_PARTICIPLE_MCQS } from './gerundParticipleMcqs';
+import {
+  BANK_MATH_EXPONENT_MCQS,
+  MATH_EXPONENT_MCQS,
+  MATH_LOGARITHM_MCQS,
+} from './mathMcqs';
 import { BLOOD_RELATION_MCQS, CODING_DECODING_MCQS } from './mentalAbilityMcqs';
 
 export type SubjectId = 'english' | 'bangla' | 'math' | 'mental-ability';
 export type QuizId =
   | 'preposition'
   | 'sentence'
+  | 'gerund-participle'
   | 'sandhi'
   | 'math-exponent'
   | 'bank-math-exponent'
+  | 'math-logarithm'
   | 'mental-coding'
   | 'mental-blood';
 
@@ -93,6 +100,22 @@ export const ENGLISH_GRAMMAR_MODULES: QuizModuleMeta[] = [
       0, 1, 2, 1, 3,
     ],
   },
+  {
+    id: 'gerund-participle',
+    subject: 'english',
+    subSection: 'grammar',
+    kicker: 'English Grammar · Topic 03',
+    title: 'Gerund and Participle',
+    shortTitle: 'Gerund & Participle',
+    subtitle:
+      'Verbals / Non-finite Verbs, 7 positions of Gerund, Infinitive, Present vs Past Participle, Verbal Noun, Participial Prepositions, identification tricks & 122 unique MCQs.',
+    source: 'MASTER & English Magic',
+    htmlPath: '',
+    storageKey: 'gerundParticipleQuiz_v1',
+    totalQuestions: GERUND_PARTICIPLE_MCQS.length,
+    hasLecture: true,
+    answerKey: GERUND_PARTICIPLE_MCQS.map((q) => q.correctIndex),
+  },
 ];
 
 export const BANGLA_BEKORON_MODULES: QuizModuleMeta[] = [
@@ -140,6 +163,22 @@ export const MATH_MODULES: QuizModuleMeta[] = [
     totalQuestions: MATH_EXPONENT_MCQS.length,
     hasLecture: true,
     answerKey: MATH_EXPONENT_MCQS.map((q) => q.correctIndex),
+  },
+  {
+    id: 'math-logarithm',
+    subject: 'math',
+    subSection: 'math',
+    kicker: 'Math · অধ্যায় ০২',
+    title: 'লগারিদম (Logarithm)',
+    shortTitle: 'লগারিদম',
+    subtitle:
+      "Khairul's Basic Math ও Preceptors' Digest থেকে পুনরাবৃত্তিহীনভাবে সংকলিত—৯টি মূল সূত্র, প্রয়োজনীয় শর্তাবলি, সমাধান কৌশল ও ৬১টি একক MCQ ও কুইজ।",
+    source: "Khairul's Basic Math & Preceptors' Digest",
+    htmlPath: '',
+    storageKey: 'mathLogarithmQuiz_v1',
+    totalQuestions: MATH_LOGARITHM_MCQS.length,
+    hasLecture: true,
+    answerKey: MATH_LOGARITHM_MCQS.map((q) => q.correctIndex),
   },
 ];
 

@@ -1,5 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, BookText, CheckSquare, Eye, Search, X } from 'lucide-react';
+import {
+  BookOpen,
+  BookText,
+  CheckSquare,
+  Eye,
+  Folder,
+  Layers,
+  Search,
+  X,
+} from 'lucide-react';
+import { getTopicConceptSummary } from '../data/coreConceptGroups';
 import {
   BANGLA_BEKORON_MODULES,
   QuizId,
@@ -10,22 +20,28 @@ import {
   BANGLA_BOOK_2012_SANDHI,
 } from '../data/banglaBook2012';
 import { BanglaBook2012Viewer } from './BanglaBook2012Viewer';
+import { ExplorerBreadcrumb, ExplorerList, ExplorerRow } from './ExplorerList';
 import { McqStudyViewer } from './McqStudyViewer';
 import { ProgressRing } from './ProgressRing';
 import { QuizViewer } from './QuizViewer';
 import { SandhiLectureViewer } from './SandhiLectureViewer';
+import { TopicCoreRulesViewer } from './TopicCoreRulesViewer';
 
-export type BanglaPart = 'bekoron' | 'sahitto';
+export type BanglaPart = 'bekoron' | 'sahitto' | null;
+export type BanglaTopicId = 'sandhi' | null;
 export type BanglaSubView =
   | 'overview'
   | 'sandhi-lecture'
   | 'sandhi-study'
+  | 'sandhi-core'
   | 'sandhi-quiz'
   | 'book-2012-sandhi';
 
 interface BanglaSectionProps {
   part: BanglaPart;
   onChangePart: (part: BanglaPart) => void;
+  topic: BanglaTopicId;
+  onChangeTopic: (topic: BanglaTopicId) => void;
   subView: BanglaSubView;
   onChangeSubView: (view: BanglaSubView) => void;
   statsByQuiz: Record<QuizId, QuizProgressStats>;
@@ -37,6 +53,8 @@ interface BanglaSectionProps {
 export const BanglaSection: React.FC<BanglaSectionProps> = ({
   part,
   onChangePart,
+  topic,
+  onChangeTopic,
   subView,
   onChangeSubView,
   statsByQuiz,
@@ -55,22 +73,12 @@ export const BanglaSection: React.FC<BanglaSectionProps> = ({
       sandhiMeta.title.toLowerCase().includes(q) ||
       sandhiMeta.subtitle.toLowerCase().includes(q) ||
       sandhiMeta.source.toLowerCase().includes(q) ||
-      'sandhi স্বরসন্ধি ব্যঞ্জনসন্ধি বিসর্গ'.toLowerCase().includes(q)
-    );
-  }, [sandhiMeta, searchQuery]);
-
-  const matchesBook2012 = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return true;
-    return (
       BANGLA_BOOK_2012_METADATA.partTitle.toLowerCase().includes(q) ||
       BANGLA_BOOK_2012_METADATA.bengaliBookTitle.toLowerCase().includes(q) ||
-      BANGLA_BOOK_2012_METADATA.classAndYear.toLowerCase().includes(q) ||
-      BANGLA_BOOK_2012_SANDHI.chapterLabel.toLowerCase().includes(q) ||
       BANGLA_BOOK_2012_SANDHI.title.toLowerCase().includes(q) ||
-      'book 2012 class 9-10 bangla bekoron অনুশীলনী sandhi'.toLowerCase().includes(q)
+      'sandhi স্বরসন্ধি ব্যঞ্জনসন্ধি বিসর্গ book 2012 class 9-10 বোর্ড বই অনুশীলনী'.toLowerCase().includes(q)
     );
-  }, [searchQuery]);
+  }, [sandhiMeta, searchQuery]);
 
   if (subView === 'sandhi-lecture') {
     return (
@@ -103,6 +111,25 @@ export const BanglaSection: React.FC<BanglaSectionProps> = ({
     );
   }
 
+  if (subView === 'sandhi-core') {
+    return (
+      <TopicCoreRulesViewer
+        topic="sandhi"
+        title={sandhiMeta.title}
+        subtitle={`${sandhiMeta.source} · ${sandhiMeta.totalQuestions} Qs → মূল সূত্র`}
+        modeLabel="মূল সূত্র"
+        onBack={() => onChangeSubView('overview')}
+        onStartQuiz={() => {
+          onSyncStats();
+          onChangeSubView('sandhi-quiz');
+        }}
+        onSyncStats={onSyncStats}
+        isDarkActive={isDarkActive}
+        onToggleTheme={onToggleTheme}
+      />
+    );
+  }
+
   if (subView === 'sandhi-quiz') {
     return (
       <QuizViewer
@@ -125,59 +152,188 @@ export const BanglaSection: React.FC<BanglaSectionProps> = ({
     );
   }
 
-  return (
-    <section className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-4 sm:px-6 lg:py-6">
-      {/* QQ Section Header & Bekoron/Sahitto Switcher */}
-      <div className="flex flex-col gap-3 pb-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Bangla · বাংলা ব্যাকরণ ({sandhiMeta.totalQuestions} Qs) ও বাংলা সাহিত্য
-          </p>
-          <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100 [text-wrap:balance]">
-            Bangla
-          </h1>
-        </div>
+  const sandhiCoreCount = getTopicConceptSummary('sandhi').totalConcepts;
 
-        {/* QQ Segmented Sub-Section Switcher */}
-        <div
-          className="inline-flex w-full items-center gap-1 rounded-xl border border-slate-200/80 bg-white p-1 dark:border-[#262a34] dark:bg-[#1b1e24] sm:w-auto"
-          role="tablist"
-          aria-label="Bangla sub-sections"
-        >
-          {(
-            [
-              { id: 'bekoron', label: 'Bangla Bekoron' },
-              { id: 'sahitto', label: 'Bangla Sahitto' },
-            ] as const
-          ).map((tab) => {
-            const active = part === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  onSyncStats();
-                  onChangePart(tab.id);
-                }}
-                className={`min-h-[38px] flex-1 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap sm:flex-none ${
-                  active
-                    ? 'bg-[#0099FF] text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+  return (
+    <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-4 sm:px-6 lg:py-6">
+      {/* Header */}
+      <div className="pb-4">
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Bangla · 2 parts · বাংলা ব্যাকরণ ({sandhiMeta.totalQuestions} Qs) ও বাংলা সাহিত্য
+        </p>
+        <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100 [text-wrap:balance]">
+          Bangla
+        </h1>
       </div>
 
-      {part === 'bekoron' ? (
-        <div className="space-y-4">
-          {/* QQ Search Bar */}
-          <div className="relative">
+      {/* Level 1: Root folder list (ONLY 2 parts in list order) */}
+      {part === null ? (
+        <ExplorerList>
+          <ExplorerRow
+            index={1}
+            kind="folder"
+            icon={<Folder className="h-4 w-4" />}
+            title="Bangla Bekoron (বাংলা ব্যাকরণ)"
+            subtitle={`1 topic · সন্ধি (Sandhi) · ${sandhiMeta.totalQuestions} Qs + বোর্ড বই (২০১২)`}
+            rightLabel={`${sandhiMeta.totalQuestions} Qs`}
+            progressPercent={sandhiStats.completion}
+            onClick={() => {
+              onSyncStats();
+              onChangeTopic(null);
+              onChangePart('bekoron');
+            }}
+          />
+          <ExplorerRow
+            index={2}
+            kind="folder"
+            icon={<Folder className="h-4 w-4" />}
+            title="Bangla Sahitto (বাংলা সাহিত্য)"
+            subtitle="প্রাচীন, মধ্য ও আধুনিক যুগ · লেকচার ও কুইজের জন্য প্রস্তুত"
+            rightLabel="0 items"
+            onClick={() => {
+              onChangeTopic(null);
+              onChangePart('sahitto');
+            }}
+          />
+        </ExplorerList>
+      ) : part === 'sahitto' ? (
+        <div>
+          <ExplorerBreadcrumb
+            segments={[
+              { label: 'Bangla', onClick: () => onChangePart(null) },
+              { label: 'Bangla Sahitto' },
+            ]}
+            onBack={() => onChangePart(null)}
+          />
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 dark:border-[#262a34] dark:bg-[#1b1e24]">
+            <div className="flex items-start gap-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300">
+                <BookText className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  বাংলা সাহিত্য (Bangla Sahitto)
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  প্রাচীন, মধ্য ও আধুনিক যুগের বাংলা সাহিত্য অংশটি লেকচার ও কুইজ আকারে যুক্ত করার জন্য প্রস্তুত।
+                </p>
+                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                  পরবর্তীতে সাহিত্যের ছবি বা নোট দিলে এখানে লেকচার ও কুইজ যোগ করা হবে।
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : topic === 'sandhi' ? (
+        /* Level 3: Inside সন্ধি (5 embedded items in list order) */
+        <div>
+          <ExplorerBreadcrumb
+            segments={[
+              {
+                label: 'Bangla',
+                onClick: () => {
+                  onChangeTopic(null);
+                  onChangePart(null);
+                },
+              },
+              {
+                label: 'Bangla Bekoron',
+                onClick: () => onChangeTopic(null),
+              },
+              { label: sandhiMeta.title },
+            ]}
+            onBack={() => onChangeTopic(null)}
+          />
+
+          <div className="mb-3 flex items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 sm:px-5 dark:border-[#262a34] dark:bg-[#1b1e24]">
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                {sandhiMeta.title}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                {sandhiMeta.source} ·{' '}
+                {sandhiStats.answered > 0
+                  ? `${sandhiStats.answered}/${sandhiMeta.totalQuestions} done · ${sandhiStats.accuracy}% accuracy`
+                  : `${sandhiMeta.totalQuestions} exam MCQs + বোর্ড বই`}
+                {sandhiStats.hardCount > 0 ? ` · ${sandhiStats.hardCount} hard` : ''}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
+              <span className="text-xs font-semibold tabular-nums text-[#0077CC] dark:text-[#38BDF8]">
+                {sandhiStats.remaining} left
+              </span>
+              <ProgressRing percent={sandhiStats.completion} size={40} strokeWidth={3.5} />
+            </div>
+          </div>
+
+          <ExplorerList>
+            <ExplorerRow
+              index={1}
+              kind="file"
+              icon={<BookText className="h-4 w-4" />}
+              title="Lecture · লেকচার"
+              subtitle="স্বর, ব্যঞ্জন, বিসর্গ নিয়ম ও গুরুত্ব ১–৩"
+              rightLabel="Lecture"
+              onClick={() => onChangeSubView('sandhi-lecture')}
+            />
+            <ExplorerRow
+              index={2}
+              kind="file"
+              icon={<BookOpen className="h-4 w-4" />}
+              title={`${BANGLA_BOOK_2012_METADATA.partTitle} · বোর্ড বই`}
+              subtitle={`${BANGLA_BOOK_2012_METADATA.classAndYear} · ${BANGLA_BOOK_2012_SANDHI.pageRange}`}
+              rightLabel="Book"
+              onClick={() => onChangeSubView('book-2012-sandhi')}
+            />
+            <ExplorerRow
+              index={3}
+              kind="file"
+              icon={<Eye className="h-4 w-4" />}
+              title={`MCQ Study (${sandhiMeta.totalQuestions} Qs)`}
+              subtitle="উত্তর দেখুন বাটনে ক্লিক করে পড়ুন"
+              rightLabel="Study"
+              onClick={() => onChangeSubView('sandhi-study')}
+            />
+            <ExplorerRow
+              index={4}
+              kind="file"
+              icon={<Layers className="h-4 w-4" />}
+              title={`Core Rules (${sandhiCoreCount} সূত্র)`}
+              subtitle={`${sandhiMeta.totalQuestions} প্রশ্ন → মূল সূত্র ও উদাহরণ`}
+              rightLabel={`${sandhiCoreCount} সূত্র`}
+              onClick={() => onChangeSubView('sandhi-core')}
+            />
+            <ExplorerRow
+              index={5}
+              kind="file"
+              icon={<CheckSquare className="h-4 w-4" />}
+              title={`Quiz · অনুশীলন (${sandhiMeta.totalQuestions} Qs)`}
+              subtitle={
+                sandhiStats.hasActiveBatch
+                  ? `Resume batch (${sandhiStats.activeBatchPos}/${sandhiStats.activeBatchTotal})`
+                  : 'Eminent Bank, BCS 10th–49th & PSC MCQs'
+              }
+              rightLabel={sandhiStats.hasActiveBatch ? 'Resume' : 'Start Quiz'}
+              highlight
+              onClick={() => {
+                onSyncStats();
+                onChangeSubView('sandhi-quiz');
+              }}
+            />
+          </ExplorerList>
+        </div>
+      ) : (
+        /* Level 2: Inside Bangla Bekoron (topic list in order) */
+        <div>
+          <ExplorerBreadcrumb
+            segments={[
+              { label: 'Bangla', onClick: () => onChangePart(null) },
+              { label: 'Bangla Bekoron' },
+            ]}
+            onBack={() => onChangePart(null)}
+          />
+
+          <div className="relative mb-4">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
@@ -199,180 +355,27 @@ export const BanglaSection: React.FC<BanglaSectionProps> = ({
             )}
           </div>
 
-          {!matchesSearch && !matchesBook2012 ? (
+          {!matchesSearch ? (
             <div className="rounded-2xl border border-slate-200/80 bg-white px-5 py-8 text-center text-sm text-slate-500 dark:border-[#262a34] dark:bg-[#1b1e24] dark:text-slate-400">
               No Bangla Bekoron topics match &ldquo;{searchQuery}&rdquo;.
             </div>
           ) : (
-            <div className="space-y-4">
-            {matchesSearch && (
-            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-[#262a34] dark:bg-[#1b1e24]">
-              <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0099FF] to-[#12B7F5] text-white">
-                  <BookOpen className="h-6 w-6" />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                      {sandhiMeta.title}
-                    </h2>
-                    <span className="text-xs font-semibold tabular-nums text-[#0099FF] shrink-0 dark:text-[#38BDF8]">
-                      {sandhiStats.remaining} left
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    {sandhiMeta.source} ·{' '}
-                    {sandhiStats.answered > 0
-                      ? `${sandhiStats.answered}/${sandhiMeta.totalQuestions} done · ${sandhiStats.accuracy}% accuracy`
-                      : `${sandhiMeta.totalQuestions} exam MCQs + full lecture notes`}
-                  </p>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                    {sandhiMeta.subtitle}
-                  </p>
-                </div>
-
-                <div className="hidden sm:flex shrink-0">
-                  <ProgressRing percent={sandhiStats.completion} size={48} strokeWidth={4} />
-                </div>
-              </div>
-
-              {/* 3 Side-by-Side (Pasapasi) Parts inside সন্ধি: Lecture, MCQ Study & Quiz */}
-              <div className="mt-4 grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 sm:grid-cols-3 dark:border-[#262a34]">
-                <button
-                  type="button"
-                  onClick={() => onChangeSubView('sandhi-lecture')}
-                  className="flex min-h-[56px] items-center gap-3 rounded-xl border border-slate-200/80 bg-[#f5f6fa] px-4 py-3 text-left transition-colors hover:border-[#0099FF] hover:bg-[#eef3fc] dark:border-[#262a34] dark:bg-[#111318] dark:hover:border-[#38BDF8] dark:hover:bg-[#1f2430]"
-                >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0099FF]/12 text-[#0099FF] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
-                    <BookText className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                      Lecture · লেকচার
-                    </div>
-                    <div className="text-xs text-slate-500 truncate dark:text-slate-400">
-                      স্বর, ব্যঞ্জন, বিসর্গ নিয়ম ও গুরুত্ব ১–৩
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onChangeSubView('sandhi-study')}
-                  className="flex min-h-[56px] items-center gap-3 rounded-xl border border-slate-200/80 bg-[#f5f6fa] px-4 py-3 text-left transition-colors hover:border-[#0099FF] hover:bg-[#eef3fc] dark:border-[#262a34] dark:bg-[#111318] dark:hover:border-[#38BDF8] dark:hover:bg-[#1f2430]"
-                >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0099FF]/12 text-[#0099FF] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
-                    <Eye className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                      MCQ Study ({sandhiMeta.totalQuestions} Qs)
-                    </div>
-                    <div className="text-xs text-slate-500 truncate dark:text-slate-400">
-                      উত্তর দেখুন বাটনে ক্লিক করে পড়ুন
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    onSyncStats();
-                    onChangeSubView('sandhi-quiz');
-                  }}
-                  className="flex min-h-[56px] items-center gap-3 rounded-xl bg-gradient-to-r from-[#0099FF] to-[#12B7F5] px-4 py-3 text-left text-white transition-opacity hover:opacity-95 active:scale-[0.99]"
-                >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/20 text-white">
-                    <CheckSquare className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-bold">
-                      Quiz · অনুশীলন ({sandhiMeta.totalQuestions} Qs)
-                    </div>
-                    <div className="text-xs text-white/90 truncate">
-                      {sandhiStats.hasActiveBatch
-                        ? `Resume batch (${sandhiStats.activeBatchPos}/${sandhiStats.activeBatchTotal})`
-                        : 'Eminent Bank, BCS 10th–49th & PSC MCQs'}
-                    </div>
-                  </div>
-                </button>
-              </div>
-            </div>
-            )}
-
-            {matchesBook2012 && (
-              <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-[#262a34] dark:bg-[#1b1e24]">
-                <div className="flex items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0099FF]/12 text-[#0099FF] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
-                    <BookText className="h-6 w-6" />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                        {BANGLA_BOOK_2012_METADATA.partTitle}
-                      </h2>
-                      <span className="text-xs font-semibold tabular-nums text-[#0099FF] shrink-0 dark:text-[#38BDF8]">
-                        {BANGLA_BOOK_2012_SANDHI.pageRange}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      {BANGLA_BOOK_2012_METADATA.bengaliBookTitle} · {BANGLA_BOOK_2012_METADATA.classAndYear}
-                    </p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                      মূল বোর্ড বইয়ের হুবহু পাঠ্যরূপ (হাতের লেখা ছাড়া) — বাংলা ও তৎসম স্বরসন্ধি, ব্যঞ্জনসন্ধি, বিসর্গ সন্ধি ও অনুশীলনী।
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 border-t border-slate-100 pt-4 dark:border-[#262a34]">
-                  <button
-                    type="button"
-                    onClick={() => onChangeSubView('book-2012-sandhi')}
-                    className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-[#f5f6fa] px-4 py-3 text-left transition-colors hover:border-[#0099FF] hover:bg-[#eef3fc] dark:border-[#262a34] dark:bg-[#111318] dark:hover:border-[#38BDF8] dark:hover:bg-[#1f2430]"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0099FF]/12 text-[#0099FF] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
-                        <BookOpen className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                          {BANGLA_BOOK_2012_SANDHI.chapterLabel} : {BANGLA_BOOK_2012_SANDHI.title}
-                        </div>
-                        <div className="text-xs text-slate-500 truncate dark:text-slate-400">
-                          {BANGLA_BOOK_2012_SANDHI.bookTitle} ({BANGLA_BOOK_2012_SANDHI.pageRange}) · বইয়ের হুবহু সংস্করণ
-                        </div>
-                      </div>
-                    </div>
-                    <span className="shrink-0 rounded-lg bg-[#0099FF] px-3 py-1.5 text-xs font-semibold text-white">
-                      Read Book
-                    </span>
-                  </button>
-                </div>
-              </div>
-            )}
-            </div>
+            <ExplorerList>
+              <ExplorerRow
+                index={1}
+                kind="folder"
+                icon={<Folder className="h-4 w-4" />}
+                title={sandhiMeta.title}
+                subtitle={`${sandhiMeta.source} · ${sandhiMeta.totalQuestions} Qs · ${sandhiCoreCount} সূত্র · 5 items inside`}
+                rightLabel={`${sandhiStats.remaining} left`}
+                progressPercent={sandhiStats.completion}
+                onClick={() => {
+                  onSyncStats();
+                  onChangeTopic('sandhi');
+                }}
+              />
+            </ExplorerList>
           )}
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 dark:border-[#262a34] dark:bg-[#1b1e24]">
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0099FF] to-[#12B7F5] text-white">
-              <BookText className="h-6 w-6" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                বাংলা সাহিত্য (Bangla Sahitto)
-              </h2>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                প্রাচীন, মধ্য ও আধুনিক যুগের বাংলা সাহিত্য অংশটি লেকচার ও কুইজ আকারে যুক্ত করার জন্য প্রস্তুত।
-              </p>
-              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                পরবর্তীতে সাহিত্যের ছবি বা নোট দিলে এখানে লেকচার ও কুইজ যোগ করা হবে।
-              </p>
-            </div>
-          </div>
         </div>
       )}
     </section>

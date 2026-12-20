@@ -16,6 +16,7 @@ const SYMBOL_MAP: Record<string, string> = {
   geq: '≥',
   ge: '≥',
   Rightarrow: '⇒',
+  implies: '⇒',
   Leftrightarrow: '⇔',
   leftrightarrow: '↔',
   rightarrow: '→',
@@ -141,6 +142,31 @@ function renderLatexNodes(expr: string, keyPrefix: string): React.ReactNode[] {
         continue;
       }
 
+      if (cmd === 'underbrace') {
+        flushBuf();
+        while (j < expr.length && expr[j] === ' ') j++;
+        const body = readBraced(expr, j);
+        let j2 = body.nextPos;
+        while (j2 < expr.length && expr[j2] === ' ') j2++;
+        let note: { content: string; nextPos: number } | null = null;
+        if (expr[j2] === '_') {
+          note = readBraced(expr, j2 + 1);
+          j2 = note.nextPos;
+        }
+        nodes.push(
+          <span key={`${keyPrefix}-ub-${k++}`} className="inline-flex items-baseline gap-1">
+            <span>{renderLatexNodes(body.content, `${keyPrefix}-ubc-${k}`)}</span>
+            {note && (
+              <span className="text-[0.8em] opacity-80">
+                ({renderLatexNodes(note.content, `${keyPrefix}-ubn-${k}`)})
+              </span>
+            )}
+          </span>
+        );
+        i = j2;
+        continue;
+      }
+
       if (cmd === 'text' || cmd === 'mathrm') {
         flushBuf();
         while (j < expr.length && expr[j] === ' ') j++;
@@ -234,9 +260,44 @@ function renderLatexNodes(expr: string, keyPrefix: string): React.ReactNode[] {
   return nodes;
 }
 
+function renderUnderlineText(segment: string, keyPrefix: string): React.ReactNode {
+  if (!segment.includes('<u>') && !segment.includes('`') && !segment.includes('**')) {
+    return segment;
+  }
+  const tokens = segment.split(/(<u>[^<]+<\/u>|\*\*[^*]+\*\*|`[^`]+`)/g);
+  return tokens.map((tok, idx) => {
+    if (tok.startsWith('<u>') && tok.endsWith('</u>')) {
+      return (
+        <span key={`${keyPrefix}-u-${idx}`} className="underline decoration-2 underline-offset-4">
+          {tok.slice(3, -4)}
+        </span>
+      );
+    }
+    if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
+      return (
+        <strong key={`${keyPrefix}-b-${idx}`} className="font-bold text-slate-900 dark:text-slate-100">
+          {renderUnderlineText(tok.slice(2, -2), `${keyPrefix}-bi-${idx}`)}
+        </strong>
+      );
+    }
+    if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 2) {
+      return (
+        <span
+          key={`${keyPrefix}-c-${idx}`}
+          className="font-semibold text-[#0077CC] dark:text-[#38BDF8]"
+        >
+          {renderUnderlineText(tok.slice(1, -1), `${keyPrefix}-ci-${idx}`)}
+        </span>
+      );
+    }
+    return <React.Fragment key={`${keyPrefix}-s-${idx}`}>{tok}</React.Fragment>;
+  });
+}
+
 export const MathText: React.FC<MathTextProps> = ({ text, className }) => {
   if (!text.includes('$')) {
-    return className ? <span className={className}>{text}</span> : <>{text}</>;
+    const rendered = renderUnderlineText(text, 'plain');
+    return className ? <span className={className}>{rendered}</span> : <>{rendered}</>;
   }
 
   const parts: React.ReactNode[] = [];
@@ -246,15 +307,27 @@ export const MathText: React.FC<MathTextProps> = ({ text, className }) => {
   while (i < text.length) {
     const start = text.indexOf('$', i);
     if (start === -1) {
-      parts.push(<React.Fragment key={`p-${seg++}`}>{text.slice(i)}</React.Fragment>);
+      parts.push(
+        <React.Fragment key={`p-${seg++}`}>
+          {renderUnderlineText(text.slice(i), `pu-${seg}`)}
+        </React.Fragment>
+      );
       break;
     }
     if (start > i) {
-      parts.push(<React.Fragment key={`p-${seg++}`}>{text.slice(i, start)}</React.Fragment>);
+      parts.push(
+        <React.Fragment key={`p-${seg++}`}>
+          {renderUnderlineText(text.slice(i, start), `pu-${seg}`)}
+        </React.Fragment>
+      );
     }
     const end = text.indexOf('$', start + 1);
     if (end === -1) {
-      parts.push(<React.Fragment key={`p-${seg++}`}>{text.slice(start)}</React.Fragment>);
+      parts.push(
+        <React.Fragment key={`p-${seg++}`}>
+          {renderUnderlineText(text.slice(start), `pu-${seg}`)}
+        </React.Fragment>
+      );
       break;
     }
     const mathBody = text.slice(start + 1, end);
